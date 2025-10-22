@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OmniBank Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'primary': {
+                'DEFAULT': '#2563EB', // blue-600
+                'hover': '#1D4ED8',   // blue-700
+                'focus': '#3B82F6',   // blue-500
+              },
+              'background': '#030712', // gray-950
+              'surface': '#111827',   // gray-900
+              'surface-2': '#1F2937', // gray-800
+              'text-main': '#F9FAFB',     // gray-50
+              'text-secondary': '#9CA3AF',// gray-400
+              'border': '#374151',     // gray-700
+              'success': '#16A34A',   // green-600
+              'warning': '#D97706',   // amber-600
+              'danger': '#DC2626',    // red-600
+            },
+            animation: {
+              'fade-in': 'fadeIn 0.3s ease-out',
+              'slide-in-right': 'slideInRight 0.3s ease-out',
+            },
+            keyframes: {
+              fadeIn: {
+                '0%': { opacity: 0 },
+                '100%': { opacity: 1 },
+              },
+              slideInRight: {
+                '0%': { transform: 'translateX(100%)' },
+                '100%': { transform: 'translateX(0)' },
+              },
+            }
+          },
+        },
+      };
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://esm.sh/react@^19.1.1/",
+    "react": "https://esm.sh/react@^19.1.1",
+    "react-dom/": "https://esm.sh/react-dom@^19.1.1/",
+    "date-fns": "https://esm.sh/date-fns@^4.1.0",
+    "@google/genai": "https://esm.sh/@google/genai@^1.14.0",
+    "@apollo/client": "https://esm.sh/@apollo/client@^3.11.2/",
+    "@apollo/client/": "https://esm.sh/@apollo/client@^3.11.2/"
+  }
+}
+</script>
+</head>
+  <body class="bg-background text-text-main">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

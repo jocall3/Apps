@@ -1,0 +1,5 @@
+{
+  "name": "AI-Powered API Builder",
+  "description": "A dashboard to dynamically create and simulate API endpoints using a conversational AI assistant to generate prompts and schemas.",
+  "requestFramePermissions": []
+}

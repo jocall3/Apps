@@ -1,0 +1,106 @@
+import React, { useState } from "react";
+import { Field, Form, Formik } from "formik";
+import * as Yup from "yup";
+import { useMarkTransactableAsFailedMutation } from "../../generated/dashboard/graphqlSchema";
+import useErrorBanner from "../../common/utilities/useErrorBanner";
+import { FormikErrorMessage, FormikInputField } from "../../common/formik";
+import {
+  Button,
+  ConfirmModal,
+  FieldGroup,
+  Label,
+  MTContainer,
+} from "../../common/ui-components";
+
+const validateFailTransactable = Yup.object({
+  failureReason: Yup.string().required("Failure Reason is required"),
+});
+
+export interface MarkTransactableAsFailedProps {
+  transactableId: string;
+  transactableType: string;
+}
+
+export default function MarkTransactableAsFailed({
+  transactableId,
+  transactableType,
+}: MarkTransactableAsFailedProps) {
+  const flashError = useErrorBanner();
+
+  const [isConfirmFailTransactableOpen, setIsConfirmFailTransactableOpen] =
+    useState(false);
+  const [transactableFailureReason, setTransactableFailureReason] =
+    useState("");
+
+  const [markTransactableAsFailed] = useMarkTransactableAsFailedMutation();
+
+  const failTransactable = (failureReason: string) => {
+    markTransactableAsFailed({
+      variables: {
+        input: {
+          transactableId,
+          transactableType,
+          failureReason,
+        },
+      },
+    })
+      .then((result) => {
+        if (result.data?.markTransactableAsFailed?.errors?.length) {
+          flashError(result.data?.markTransactableAsFailed.errors[0]);
+        } else {
+          window.location.reload();
+        }
+      })
+      .catch((e: Error) => {
+        flashError(e.message);
+      })
+      .finally(() => {
+        setIsConfirmFailTransactableOpen(false);
+      });
+  };
+
+  return (
+    <>
+      <ConfirmModal
+        isOpen={isConfirmFailTransactableOpen}
+        setIsOpen={setIsConfirmFailTransactableOpen}
+        title="Are you sure you want to fail this payment?"
+        onConfirm={() => failTransactable(transactableFailureReason)}
+        confirmType="confirm"
+      />
+      <MTContainer header="Fail Payment">
+        <span className="text-xs text-gray-500">
+          This tool fails the payment that you are currently viewing. Use this
+          tool with caution, as it will send a webhook to the customer.
+        </span>
+        <Formik
+          initialValues={{ failureReason: "" }}
+          onSubmit={({ failureReason }, actions) => {
+            setTransactableFailureReason(failureReason);
+            setIsConfirmFailTransactableOpen(true);
+            actions.resetForm();
+            actions.setSubmitting(false);
+          }}
+          validationSchema={validateFailTransactable}
+        >
+          {({ isSubmitting }) => (
+            <Form>
+              <FieldGroup>
+                <Label id="failureReason">Failure Reason</Label>
+                <Field
+                  id="failureReason"
+                  name="failureReason"
+                  component={FormikInputField}
+                />
+                <FormikErrorMessage name="failureReason" />
+              </FieldGroup>
+              <Button buttonType="primary" isSubmit disabled={isSubmitting}>
+                Fail Payment
+              </Button>
+            </Form>
+          )}
+        </Formik>
+      </MTContainer>
+    </>
+  );
+}

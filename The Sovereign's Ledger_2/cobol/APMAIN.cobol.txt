@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. APMAIN.
+       AUTHOR. JAMES BURVEL OCALLAGHAN III.
+      ******************************************************************
+      * QUANTUM OS - ACCOUNTS PAYABLE MAIN
+      ******************************************************************
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           DISPLAY "ACCOUNTS PAYABLE MODULE ACCESSED.".
+           DISPLAY "MANAGING 100% OF OUTGOING OBLIGATIONS.".
+           GOBACK.

@@ -1,0 +1,86 @@
+import React from "react";
+import { BULK_REQUEST } from "~/generated/dashboard/types/resources";
+import {
+  GetBulkRequestsDocument,
+  BulkRequestStatusEnum,
+  BulkRequestResourceEnum,
+} from "~/generated/dashboard/graphqlSchema";
+import Alert from "~/common/ui-components/Alert/Alert";
+import ListView from "../components/ListView";
+import ChoiceSearch from "../components/search/ChoiceSearch";
+import TextSearch from "../components/search/TextSearch";
+
+type QueryFilter = {
+  status?: BulkRequestStatusEnum;
+  resource_type?: BulkRequestResourceEnum;
+  id?: string;
+};
+
+const DEFAULT_SEARCH_COMPONENTS = [
+  {
+    field: "id",
+    component: TextSearch,
+    label: "ID",
+    placeholder: "Bulk Request ID",
+  },
+];
+
+const ADDITIONAL_SEARCH_COMPONENTS = [
+  {
+    field: "status",
+    label: "Status",
+    component: ChoiceSearch,
+    options: [
+      { value: BulkRequestStatusEnum.Completed, label: "Completed" },
+      { value: BulkRequestStatusEnum.Pending, label: "Pending" },
+      { value: BulkRequestStatusEnum.Processing, label: "Processing" },
+    ],
+  },
+  {
+    field: "resource_type",
+    component: ChoiceSearch,
+    label: "Resource",
+    options: [
+      { value: BulkRequestResourceEnum.PaymentOrder, label: "Payment Order" },
+      {
+        value: BulkRequestResourceEnum.LedgerTransaction,
+        label: "Ledger Transaction",
+      },
+      {
+        value: BulkRequestResourceEnum.ExpectedPayment,
+        label: "Expected Payment",
+      },
+    ],
+  },
+];
+
+function BulkRequestsHome() {
+  return (
+    <>
+      <Alert alertType="info">
+        <p>
+          This feature is in early access and represents API calls to our Bulk
+          Requests endpoint. More information can be found in our
+          <a href="https://docs.moderntreasury.com/platform/reference/bulk-requests">
+            {" documentation."}
+          </a>
+        </p>
+      </Alert>
+      <ListView
+        resource={BULK_REQUEST}
+        graphqlDocument={GetBulkRequestsDocument}
+        mapQueryToVariables={(query: QueryFilter) => ({
+          id: query.id,
+          status: query.status,
+          resourceType: query.resource_type,
+        })}
+        defaultSearchComponents={DEFAULT_SEARCH_COMPONENTS}
+        additionalSearchComponents={ADDITIONAL_SEARCH_COMPONENTS}
+        disableMetadata
+        disableQueryURLParams
+      />
+    </>
+  );
+}
+
+export default BulkRequestsHome;

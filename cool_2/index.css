@@ -1,0 +1,19 @@
+/* Base styles for the QuantumLexX application */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  line-height: 1.6;
+  /* Fallback colors, will be overridden by JS theming on html element */
+  background-color: #0f172a; /* Default to neon theme's bg */
+  color: #d1fae5; /* Default to neon theme's fg */
+  min-height: 100vh;
+}
+
+/* Additional global styles can be added here */

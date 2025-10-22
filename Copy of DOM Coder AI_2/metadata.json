@@ -1,0 +1,5 @@
+{
+  "name": "DOM Coder AI",
+  "description": "A Google Chrome extension that uses Gemini to understand user prompts and generate JavaScript code to manipulate the DOM of the current webpage, allowing users to visually code features and changes in real-time.",
+  "requestFramePermissions": []
+}

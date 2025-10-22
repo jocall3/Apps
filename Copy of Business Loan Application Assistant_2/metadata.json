@@ -1,0 +1,5 @@
+{
+  "name": "Business Loan Application Assistant",
+  "description": "A conversational AI assistant to help users navigate and complete their business loan applications. It provides guidance, tracks required documents, and streamlines the submission process.",
+  "requestFramePermissions": []
+}

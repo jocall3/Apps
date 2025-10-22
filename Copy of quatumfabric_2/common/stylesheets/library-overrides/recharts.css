@@ -1,0 +1,5 @@
+/* recharts */
+
+.recharts-cartesian-axis-tick-value {
+    @apply fill-gray-500 font-sans text-xs text-gray-500;
+}

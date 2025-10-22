@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Chat",
+  "version": "1.0",
+  "description": "A feature-rich chat client for the Google Gemini API with persistent history and themes.",
+  "action": {
+    "default_popup": "index.html"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'sha256-BbITWaZPMT0TguNP5U+9l8WMVvm4mzij0zw7d9Q/Lr8=' https://esm.sh; object-src 'self'"
+  }
+}

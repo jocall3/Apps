@@ -1,0 +1,5 @@
+{
+  "name": "Modern Treasury API Explorer",
+  "description": "A sleek and intuitive web application to explore and interact with the Modern Treasury API. This tool allows users to manage counterparties, view account details, and simulate financial operations in a beautifully designed interface.",
+  "requestFramePermissions": []
+}

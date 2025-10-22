@@ -1,0 +1,148 @@
+import React, { useState } from "react";
+import ReactJson from "react-json-view";
+import NotFound from "../../errors/components/NotFound";
+import { useAuditRecordViewQuery } from "../../generated/dashboard/graphqlSchema";
+import {
+  Button,
+  DateTime,
+  KeyValueTable,
+  KeyValueTableSkeletonLoader,
+} from "../../common/ui-components";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+const linkForActor = (
+  actorId: string | null,
+  actorType: string | null,
+): string | null => {
+  if (actorType === "User" && actorId) {
+    return `/settings/users/${actorId}`;
+  }
+  if (actorType === "APIKey" && actorId) {
+    return `/developers/api_keys/${actorId}`;
+  }
+  if (actorType === "Counterparty" && actorId) {
+    return `/counterparties/${actorId}`;
+  }
+  return null;
+};
+
+const MAPPING = {
+  id: "ID",
+  eventAction: "Action",
+  eventEntity: "Entity",
+  eventTime: "Event Time",
+  source: "Source",
+  ipAddress: "IP Address",
+  geoLocation: "Location",
+  data: "Data",
+};
+
+interface AuditRecordViewProps {
+  match: {
+    params: {
+      auditRecordId: string;
+    };
+  };
+}
+
+function AuditRecordView({
+  match: {
+    params: { auditRecordId },
+  },
+}: AuditRecordViewProps) {
+  const [showPiiFields, setShowPiiFields] = useState(false);
+  const { loading, data, error, refetch } = useAuditRecordViewQuery({
+    variables: { id: auditRecordId, showPiiFields },
+  });
+
+  const auditRecord = data?.auditRecord;
+
+  if (error) {
+    return <NotFound message="Something went wrong." subtext="" />;
+  }
+
+  if (!loading && !auditRecord) {
+    return (
+      <NotFound
+        message="Unable to find Audit Record."
+        subtext="We can't find the page you are looking for."
+      />
+    );
+  }
+
+  const sourceLink = auditRecord
+    ? linkForActor(auditRecord.actorId ?? null, auditRecord.actorType ?? null)
+    : null;
+
+  function showPiiFieldsButton() {
+    async function handleClick() {
+      if (showPiiFields) {
+        await refetch({ id: auditRecordId, showPiiFields: false });
+      } else {
+        await refetch({ id: auditRecordId, showPiiFields: true });
+      }
+
+      setShowPiiFields(!showPiiFields);
+    }
+
+    return (
+      <Button
+        onClick={() => {
+          handleClick().catch(() => {});
+        }}
+        id="show-pii-field-btn"
+      >
+        {showPiiFields ? "Hide PII Fields" : "Show PII Fields"}
+      </Button>
+    );
+  }
+
+  return (
+    <PageHeader
+      crumbs={[{ name: "Audit Trail", path: "/settings/audit_records" }]}
+      title="Audit Record"
+    >
+      {(loading || !auditRecord) && (
+        <KeyValueTableSkeletonLoader dataMapping={MAPPING} />
+      )}
+      {auditRecord && !loading && (
+        <div>
+          <div>
+            <KeyValueTable
+              data={{
+                ...auditRecord,
+                eventEntity: auditRecord.entityPath ? (
+                  <a href={auditRecord.entityPath}>{auditRecord.eventEntity}</a>
+                ) : (
+                  auditRecord.eventEntity
+                ),
+                eventTime: <DateTime timestamp={auditRecord.eventTime} />,
+                data: auditRecord.data ? (
+                  <div>
+                    {showPiiFieldsButton()}
+                    <ReactJson
+                      src={
+                        JSON.parse(auditRecord.data) as Record<string, unknown>
+                      }
+                      name={null}
+                      displayObjectSize={false}
+                      displayDataTypes={false}
+                    />
+                  </div>
+                ) : null,
+                source: sourceLink ? (
+                  <a href={sourceLink}>{auditRecord.actorName}</a>
+                ) : (
+                  auditRecord.actorName ?? null
+                ),
+              }}
+              dataMapping={MAPPING}
+            />
+          </div>
+        </div>
+      )}
+    </PageHeader>
+  );
+}
+
+export default AuditRecordView;

@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ARMAIN.
+       AUTHOR. JAMES BURVEL OCALLAGHAN III.
+      ******************************************************************
+      * QUANTUM OS - ACCOUNTS RECEIVABLE MAIN
+      ******************************************************************
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           DISPLAY "ACCOUNTS RECEIVABLE MODULE ACCESSED.".
+           DISPLAY "TRACKING 100% OF INCOMING REVENUE.".
+           GOBACK.

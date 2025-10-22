@@ -1,0 +1,5 @@
+{
+  "name": "Project Aura: The Sentient Banking Demo",
+  "description": "A revolutionary banking experience where the AI is the bank. All business logic, transaction simulation, and data interpretation is handled by Gemini, providing a hyper-personalized and conversational interface.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ARAGNG.
+       AUTHOR. JAMES BURVEL OCALLAGHAN III.
+      ******************************************************************
+      * QUANTUM OS - AR AGING REPORT
+      ******************************************************************
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           DISPLAY "GENERATING AR AGING REPORT (0-30, 31-60, 61-90, 90+).".
+           DISPLAY "CALLING COGNITIVE-CORE FOR COLLECTION PREDICTIONS...".
+           DISPLAY "REPORT GENERATED.".
+           STOP RUN.

@@ -1,0 +1,193 @@
+import React from "react";
+
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import { useOrganizationsHomeQuery } from "../../generated/dashboard/graphqlSchema";
+import {
+  Button,
+  ButtonClickEventTypes,
+  CreateEntityButton,
+  DateTime,
+  Icon,
+} from "../../common/ui-components";
+import {
+  getSuperAdminSearchComponents,
+  SuperAdminQueryFilter,
+} from "../../common/search_components/superAdminSearchComponents";
+import { ORGANIZATION } from "../../generated/dashboard/types/resources";
+import GhostAsOrganizationButton, {
+  GhostRedirectUrl,
+} from "../components/GhostAsOrganizationButton";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+import { handleLinkClick } from "../../common/utilities/handleLinkClick";
+
+const MAPPING = {
+  name: "Name",
+  live: "Live",
+  cell: "Cell",
+  createdAt: "Created At",
+  discardedAt: "Discarded At",
+  ghost: "View As",
+  fileTransfers: "File Transfers",
+  operationsHub: "Operations Hub",
+};
+
+type Organization = {
+  id: string;
+  name: string;
+  cell: string;
+  live: boolean;
+  products: {
+    productType: string;
+    status: string;
+    liveMode: boolean;
+  }[];
+};
+
+function SuperAdminHome() {
+  function renderOrganizationLink(organization: Organization) {
+    const { id, name } = organization;
+    return <GhostAsOrganizationButton organizationId={id} buttonText={name} />;
+  }
+
+  function renderFileTransfersLink(organization: Organization) {
+    const { id, name } = organization;
+    const hasActivePaymentProduct = organization.products.find(
+      (p) =>
+        p.status === "active" &&
+        p.productType === "payments" &&
+        p.liveMode === true,
+    );
+    return (
+      <Button
+        buttonType="primary"
+        title={
+          !hasActivePaymentProduct
+            ? `${name} does not have active payment products`
+            : `View ${name} Files`
+        }
+        onClick={(e: ButtonClickEventTypes) => {
+          e.stopPropagation();
+          window.location.href = `/admin/organizations/${id}/file_transfers`;
+        }}
+        disabled={!hasActivePaymentProduct}
+      >
+        File Transfers
+      </Button>
+    );
+  }
+
+  function renderOperationsHubLink(organization: Organization) {
+    return (
+      <GhostAsOrganizationButton
+        organizationId={organization.id}
+        buttonText="Operations Hub"
+        tooltipText="Starts a customer view and redirects to the Operations Hub, an MT-only section of the dashboard in this organization's context."
+        redirectUrl={GhostRedirectUrl.OperationsHub}
+      />
+    );
+  }
+
+  const { loading, data, error, refetch } = useOrganizationsHomeQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+    },
+  });
+
+  const organizations =
+    loading || !data || error
+      ? []
+      : data.organizations.edges.map(({ node }) => ({
+          ...node,
+          ghost: renderOrganizationLink(node),
+          fileTransfers: renderFileTransfersLink(node),
+          operationsHub: renderOperationsHubLink(node),
+          live: node.live ? (
+            <Icon
+              iconName="checkmark_circle"
+              color="currentColor"
+              className="text-green-500"
+            />
+          ) : (
+            <Icon
+              iconName="remove_circle"
+              color="currentColor"
+              className="text-yellow-300"
+            />
+          ),
+          createdAt: <DateTime timestamp={node.createdAt} />,
+          discardedAt: node.discardedAt ? (
+            <DateTime timestamp={node.discardedAt} />
+          ) : null,
+        }));
+
+  const handleRefetch = async (options: {
+    cursorPaginationParams: CursorPaginationInput;
+    query: SuperAdminQueryFilter;
+  }) => {
+    const { cursorPaginationParams, query } = options;
+    await refetch({
+      name: query.name,
+      showDeleted:
+        typeof query.show_deleted === "string"
+          ? query.show_deleted === "true"
+          : query.show_deleted,
+      cell: typeof query.cell === "string" ? query.cell : null,
+      live: typeof query.live === "string" ? query.live === "true" : query.live,
+      activeProductTypes: query.active_product_types,
+      creationSource: query.creation_source,
+      organizationId: query.organization_id,
+      ...cursorPaginationParams,
+    });
+  };
+
+  const searchComponents = getSuperAdminSearchComponents();
+
+  const newOrganizationButton = (
+    <CreateEntityButton
+      entityToCreate="Organization"
+      onClick={(event: ButtonClickEventTypes) => {
+        handleLinkClick("/admin/organizations/new", event);
+      }}
+    />
+  );
+
+  return (
+    <PageHeader
+      action={newOrganizationButton}
+      left={
+        data && (
+          <Button
+            className="ml-5"
+            onClick={() => {
+              // Include the org id as a query param so the request can be routed to the correct cell.
+              const orgId = data.adminModernTreasuryOrganization.id;
+              window.location.href = `/admin/organizations/${orgId}/edit?organization_id=${orgId}`;
+            }}
+          >
+            View Modern Treasury
+          </Button>
+        )
+      }
+      hideBreadCrumbs
+      title="Organizations"
+    >
+      <EntityTableView
+        data={organizations}
+        loading={loading}
+        dataMapping={MAPPING}
+        defaultSearchComponents={searchComponents.defaultComponents}
+        additionalSearchComponents={searchComponents.additionalComponents}
+        onQueryArgChange={handleRefetch}
+        cursorPagination={data?.organizations?.pageInfo}
+        resource={ORGANIZATION}
+        enableExportData
+      />
+    </PageHeader>
+  );
+}
+
+export default SuperAdminHome;

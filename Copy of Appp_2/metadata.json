@@ -1,0 +1,5 @@
+{
+  "name": "Appp",
+  "description": "We'll use modern tools: **React**, **TypeScript**, **Vite** for building, **Redux Toolkit** for state management, **Tailwind CSS** for styling, and **React Router** for navigation.\n\n```plaintext\n/\n├── public/\n│   └── (favicon, etc.)\n├── src/\n│   ├── app/\n│   │   ├── App.tsx             // Root component, routing setup\n│",
+  "requestFramePermissions": []
+}

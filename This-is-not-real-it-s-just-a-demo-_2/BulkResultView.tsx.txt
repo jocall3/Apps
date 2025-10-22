@@ -1,0 +1,114 @@
+import React, { useState } from "react";
+import { isEmpty } from "lodash";
+import ReactJson from "react-json-view";
+import { Button, Layout, PageHeader } from "~/common/ui-components";
+import {
+  useBulkResultDetailsTableQuery,
+  useBulkResultViewQuery,
+} from "~/generated/dashboard/graphqlSchema";
+import { BULK_RESULT } from "~/generated/dashboard/types/resources";
+import DetailsTable from "../components/DetailsTable";
+
+type RouterProps = {
+  match: {
+    params: {
+      bulk_result_id: string;
+    };
+  };
+};
+
+function RequestSection({ title, json }: { title: string; json: string }) {
+  let body;
+  if (!json) {
+    body = (
+      <div className="font-italic text-center">This data is not recorded</div>
+    );
+  } else {
+    const parsedJson = JSON.parse(json) as Record<string, unknown>;
+    if (isEmpty(parsedJson)) {
+      body = <div className="font-italic text-center">No data was given</div>;
+    } else {
+      body = (
+        <ReactJson
+          src={parsedJson}
+          name={null}
+          displayObjectSize={false}
+          displayDataTypes={false}
+        />
+      );
+    }
+  }
+
+  return (
+    <div>
+      <div className="mt-6 text-base font-medium">{title}</div>
+      {body}
+    </div>
+  );
+}
+
+function TogglePiiButton({
+  showPiiData,
+  onClick,
+}: {
+  showPiiData: boolean;
+  onClick: () => Promise<void>;
+}) {
+  return (
+    <Button
+      onClick={() => {
+        onClick().catch(() => {});
+      }}
+      id="show-pii-field-btn"
+    >
+      {showPiiData ? "Hide PII Data" : "Show PII Data"}
+    </Button>
+  );
+}
+
+function BulkResultView({
+  match: {
+    params: { bulk_result_id: bulkResultId },
+  },
+}: RouterProps) {
+  const [showPiiData, setShowPiiData] = useState(false);
+  const { data, refetch } = useBulkResultViewQuery({
+    variables: {
+      id: bulkResultId,
+      showPii: showPiiData,
+    },
+  });
+
+  const requestParams = data?.bulkResult?.requestParams ?? "";
+
+  const handleClick = async () => {
+    await refetch({
+      id: bulkResultId,
+      showPii: showPiiData,
+    });
+    setShowPiiData(!showPiiData);
+  };
+
+  return (
+    <PageHeader title="Bulk Result" hideBreadCrumbs>
+      <Layout
+        ratio="1/3"
+        primaryContent={
+          <DetailsTable
+            graphqlQuery={useBulkResultDetailsTableQuery}
+            id={bulkResultId}
+            resource={BULK_RESULT}
+          />
+        }
+        secondaryContent={
+          <div className="mt-4">
+            <TogglePiiButton showPiiData={showPiiData} onClick={handleClick} />
+            <RequestSection title="Request Params" json={requestParams} />
+          </div>
+        }
+      />
+    </PageHeader>
+  );
+}
+
+export default BulkResultView;

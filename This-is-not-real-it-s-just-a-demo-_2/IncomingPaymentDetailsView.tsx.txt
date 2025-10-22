@@ -1,0 +1,286 @@
+import React from "react";
+import NotFound from "../../errors/components/NotFound";
+import { INCOMING_PAYMENT_DETAILS_STATUSES } from "../constants";
+import {
+  Return__ReturnableTypeEnum,
+  ReturnsForAssociatedEntityDocument,
+  TransactionsForAssociatedEntitiesDocument,
+  useIncomingPaymentDetailDetailsTableQuery,
+  useIncomingPaymentDetailsViewQuery,
+  useUpdateIncomingPaymentDetailMetadataMutation,
+} from "../../generated/dashboard/graphqlSchema";
+import AuditRecordsHome from "../components/AuditRecordsHome";
+import MetadataView from "../components/MetadataView";
+import BooleanSearch from "../components/search/BooleanSearch";
+import EntityEventTableView from "../components/EntityEventTableView";
+import sectionWithNavigator from "./sectionWithNavigator";
+import DetailsTable from "../components/DetailsTable";
+import {
+  Badge,
+  BadgeType,
+  Layout,
+  SectionNavigator,
+  PageHeader,
+} from "../../common/ui-components";
+import {
+  INCOMING_PAYMENT_DETAIL,
+  RETURN,
+  TRANSACTION,
+} from "../../generated/dashboard/types/resources";
+import ListView from "../components/ListView";
+import InternalTool from "../components/InternalTool";
+import IncomingPaymentDetailInternalToolsView from "./IncomingPaymentDetailInternalToolsView";
+import { useDispatchContext } from "../MessageProvider";
+import DocumentUploadContainer from "./DocumentUploadContainer";
+
+const SECTIONS = {
+  transactions: "Transactions",
+  metadata: "Metadata",
+  returns: "Returns",
+  auditTrail: "Audit Trail",
+  events: "Events",
+  documents: "Documents",
+};
+
+function statusBadge(status: string) {
+  let badgeType: BadgeType;
+  if (status === "completed") {
+    badgeType = BadgeType.Success;
+  } else if (status === "pending") {
+    badgeType = BadgeType.Default;
+  } else {
+    badgeType = BadgeType.Critical;
+  }
+
+  return (
+    <Badge
+      text={INCOMING_PAYMENT_DETAILS_STATUSES[status] as string}
+      type={badgeType}
+    />
+  );
+}
+
+type TransactionsQueryFilter = {
+  show_deleted?: string | boolean;
+};
+
+interface IncomingPaymentDetailsViewProps {
+  match: {
+    params: {
+      incoming_payment_detail_id: string;
+    };
+  };
+  setCurrentSection: (section: string) => void;
+  currentSection: string;
+}
+
+function IncomingPaymentDetailsView({
+  match: {
+    params: { incoming_payment_detail_id: incomingPaymentDetailId },
+  },
+  setCurrentSection,
+  currentSection,
+}: IncomingPaymentDetailsViewProps) {
+  const {
+    loading,
+    data,
+    error: queryError,
+  } = useIncomingPaymentDetailsViewQuery({
+    variables: { id: incomingPaymentDetailId },
+  });
+
+  const incomingPaymentDetail = data?.incomingPaymentDetail;
+  const canUpdateIncomingPaymentDetail =
+    incomingPaymentDetail && !queryError
+      ? incomingPaymentDetail.canUpdate
+      : false;
+
+  const { dispatchError } = useDispatchContext();
+
+  const [updatedIncomingPaymentDetailMetadata] =
+    useUpdateIncomingPaymentDetailMetadataMutation({
+      refetchQueries: ["IncomingPaymentDetailsView"],
+    });
+  const saveMetadata = (metadata: Record<string, string>) =>
+    new Promise((resolve, reject) => {
+      if (metadata) {
+        updatedIncomingPaymentDetailMetadata({
+          variables: {
+            input: {
+              id: incomingPaymentDetailId,
+              metadata: JSON.stringify(metadata),
+            },
+          },
+        })
+          .then((response) => {
+            const {
+              incomingPaymentDetail: returnedIncomingPaymentDetail,
+              errors = [],
+            } = response?.data?.updateIncomingPaymentDetailMetadata || {};
+            if (errors.length) {
+              dispatchError(errors.toString());
+              reject(errors);
+            } else {
+              resolve(returnedIncomingPaymentDetail);
+            }
+          })
+          .catch((error) => reject(error));
+      }
+    });
+
+  if (!loading && !incomingPaymentDetail) {
+    return (
+      <NotFound
+        message="Unable to find Incoming Payment Detail."
+        subtext="We can't find the page you are looking for."
+      />
+    );
+  }
+
+  let content;
+  switch (currentSection) {
+    case "transactions":
+      content = (
+        <ListView
+          resource={TRANSACTION}
+          graphqlDocument={TransactionsForAssociatedEntitiesDocument}
+          constantQueryVariables={{
+            incomingPaymentDetailId,
+          }}
+          defaultSearchComponents={[
+            {
+              field: "show_deleted",
+              component: BooleanSearch,
+              label: "Include Deleted",
+            },
+          ]}
+          styleMapping={{
+            reconciled: "actions",
+          }}
+          mapQueryToVariables={(query: TransactionsQueryFilter) => ({
+            incomingPaymentDetailId,
+            showDeleted:
+              typeof query.show_deleted === "string"
+                ? query.show_deleted === "true"
+                : query.show_deleted,
+          })}
+          customizableColumns={false}
+          disableQueryURLParams
+          scrollX
+        />
+      );
+      break;
+    case "metadata":
+      if (incomingPaymentDetail && !loading) {
+        content = (
+          <MetadataView
+            initialMetadata={
+              JSON.parse(incomingPaymentDetail.metadata) as Array<{
+                key: string;
+                value: string;
+              }>
+            }
+            enableActions
+            resource={INCOMING_PAYMENT_DETAIL}
+            saveEntity={saveMetadata}
+          />
+        );
+      } else {
+        content = null;
+      }
+      break;
+    case "returns":
+      content = (
+        <ListView
+          graphqlDocument={ReturnsForAssociatedEntityDocument}
+          resource={RETURN}
+          constantQueryVariables={{
+            returnableId: incomingPaymentDetailId,
+            returnableType: Return__ReturnableTypeEnum.IncomingPaymentDetail,
+          }}
+          customizableColumns={false}
+          enableExportData
+          scrollX
+        />
+      );
+      break;
+    case "auditTrail":
+      content = (
+        <AuditRecordsHome
+          queryArgs={{
+            entityId: incomingPaymentDetailId,
+            entityType: "IncomingPaymentDetail",
+          }}
+          hideHeadline
+        />
+      );
+      break;
+    case "events":
+      content = (
+        <EntityEventTableView
+          entityId={incomingPaymentDetailId}
+          resource="incoming_payment_detail"
+        />
+      );
+      break;
+    case "documents":
+      content =
+        loading || !data ? null : (
+          <DocumentUploadContainer
+            documentable_id={incomingPaymentDetailId}
+            documentable_type="IncomingPaymentDetail"
+            enableActions={canUpdateIncomingPaymentDetail}
+          />
+        );
+      break;
+    default:
+      content = null;
+  }
+
+  return (
+    <>
+      {incomingPaymentDetail && !loading && (
+        <InternalTool>
+          <IncomingPaymentDetailInternalToolsView
+            id={incomingPaymentDetailId}
+            paymentType={incomingPaymentDetail.incomingPaymentDetailType}
+          />
+        </InternalTool>
+      )}
+      <PageHeader
+        title="Incoming Payment Detail"
+        loading={loading}
+        left={
+          incomingPaymentDetail &&
+          !loading && (
+            <span className="ml-4 align-middle">
+              {statusBadge(incomingPaymentDetail.status)}
+            </span>
+          )
+        }
+      >
+        <Layout
+          primaryContent={
+            <DetailsTable
+              resource={INCOMING_PAYMENT_DETAIL}
+              graphqlQuery={useIncomingPaymentDetailDetailsTableQuery}
+              id={incomingPaymentDetailId}
+            />
+          }
+          secondaryContent={
+            <div>
+              <SectionNavigator
+                sections={SECTIONS}
+                currentSection={currentSection}
+                onClick={(section) => setCurrentSection(section)}
+              />
+              {content}
+            </div>
+          }
+        />
+      </PageHeader>
+    </>
+  );
+}
+
+export default sectionWithNavigator(IncomingPaymentDetailsView, "transactions");

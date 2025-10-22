@@ -1,0 +1,25 @@
+.ant-table-thead .ant-table-cell {
+    @apply border-y border-gray-50 bg-gray-25 py-2 text-gray-700 !important;
+}
+
+.ant-table-cell {
+    @apply px-2 py-3 font-medium text-black first: pl-6 last:pr-6 !important;
+}
+
+.ant-table-cell-with-append {
+    @apply flex flex-row gap-1 font-medium !important;
+}
+
+.ant-table-row {
+    @apply border-gray-25 !important;
+}
+
+.ant-table-thead {
+    @apply rounded-md !important;
+}
+
+/* Remove divider between column headers */
+
+.ant-table-cell::before {
+    @apply hidden;
+}

@@ -1,0 +1,95 @@
+import React, { useState } from "react";
+import requestApi from "../../common/utilities/requestApi";
+import AccountingLedgerSettingsForm from "../components/AccountingLedgerSettingsForm";
+import { Button, ConfirmModal } from "../../common/ui-components";
+import isNewAppNav from "../utilities/newAppNavigation";
+import Gon from "../../common/utilities/gon";
+import { useDispatchContext } from "../MessageProvider";
+
+function AccountingManageView() {
+  const {
+    ui: {
+      ledger: { vendor, id: ledgerId },
+    },
+  } = Gon.gon;
+  const { dispatchError, dispatchSuccess } = useDispatchContext();
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isRefreshDisabled, setIsRefreshDisabled] = useState(false);
+
+  function onRefreshLedger(event) {
+    event.preventDefault();
+    setIsRefreshDisabled(true);
+    requestApi("/settings/accounting/refresh_ledger_entities", null, "POST", {})
+      .json(() => {
+        dispatchSuccess("We're updating your ledger records!");
+      })
+      .catch(() => {
+        dispatchError("Sorry, but we could not refresh your ledger records.");
+        setIsRefreshDisabled(false);
+      });
+  }
+
+  function onDeleteLedger() {
+    requestApi(`/settings/accounting/${ledgerId}`, null, "DELETE")
+      .json(() => {
+        window.location.href = isNewAppNav()
+          ? "/settings/beta/accounting?newnav=true"
+          : "/settings/accounting";
+      })
+      .catch(() => {
+        dispatchError(`Sorry, but we could not disconnect ${vendor}.`);
+      });
+  }
+
+  return (
+    <div className="outer-mt-container p-6">
+      <div className="outer-container-headline">
+        <h2>Accounting Settings</h2>
+      </div>
+      <AccountingLedgerSettingsForm />
+      <div className="mt-container">
+        <form className="form-create">
+          <div className="form-section">
+            <h3>
+              <span>{`Refresh ${vendor}`}</span>
+              <div className="header-hint">
+                {`This will refresh your chart of accounts and classes from ${vendor}.`}
+              </div>
+            </h3>
+            <Button
+              buttonType="primary"
+              disabled={isRefreshDisabled}
+              onClick={onRefreshLedger}
+            >{`Refresh ${vendor}`}</Button>
+          </div>
+        </form>
+      </div>
+      <div className="mt-container">
+        <form className="form-create">
+          <div className="form-section">
+            <h3>
+              <span>{`Disconnect ${vendor}`}</span>
+              <div className="header-hint">
+                {`This will delete all ${vendor} data associated with your Modern Treasury Account.
+                  Modern Treasury will also be disconnected from your ${vendor} account and no longer be able to pull and
+                  push data to it. This is an irreversible action.`}
+              </div>
+            </h3>
+            <Button
+              buttonType="destructive"
+              onClick={() => setIsConfirmOpen(true)}
+            >{`Disconnect ${vendor}`}</Button>
+            <ConfirmModal
+              isOpen={isConfirmOpen}
+              setIsOpen={setIsConfirmOpen}
+              title={`Are you sure you want to disconnect ${vendor}?`}
+              onConfirm={onDeleteLedger}
+            />
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default AccountingManageView;

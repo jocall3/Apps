@@ -1,0 +1,90 @@
+import React from "react";
+import LedgersSVG from "../components/LedgersSVG";
+import trackEvent from "../../common/utilities/trackEvent";
+import { LEDGERS_EVENTS } from "../../common/constants/analytics";
+import {
+  Button,
+  Clickable,
+  CopyableCode,
+  Icon,
+  Stack,
+} from "../../common/ui-components";
+import Gon from "../../common/utilities/gon";
+
+const createLedgerAccountCodeCredit = (
+  organizationId: string,
+  ledgerId: string,
+) =>
+  `curl --request POST \\
+  -u ${organizationId}:{API_KEY} \\
+  --url https://app.moderntreasury.com/api/ledger_accounts \\
+  -H 'Content-Type: application/json' \\
+  -d '{
+    "name": "Example Wallet",
+    "normal_balance": "credit",
+    "ledger_id": "${ledgerId}",
+    "currency": "USD"
+  }'`;
+
+function LedgerAccountsEmptyState({ ledgerId }: { ledgerId: string }) {
+  const { organization } = Gon.gon;
+  const organizationId = organization?.id ?? "";
+  return (
+    <Stack className="w-full justify-items-center gap-8 text-center">
+      <LedgersSVG className="w-full max-w-2xs" />
+      <Stack className="gap-2">
+        <div className="text-xl">Get started with Ledger Accounts</div>
+        <div className="text-base text-gray-600">
+          Copy the snippet below and swap in
+          <br />
+          {" your "}
+          <a href="/developers/api_keys">API key</a>
+          {" to create your first ledger account."}
+        </div>
+      </Stack>
+      <CopyableCode
+        code={createLedgerAccountCodeCredit(organizationId, ledgerId)}
+        language="bash"
+        onClick={() => {
+          trackEvent(null, LEDGERS_EVENTS.COPY_CREATE_LEDGER_ACCOUNT_CLICKED);
+        }}
+      />
+      <Stack className="gap-4">
+        <Button
+          buttonHeight="large"
+          onClick={() => {
+            trackEvent(null, LEDGERS_EVENTS.GET_STARTED_CLICKED);
+            window
+              .open(
+                "https://docs.moderntreasury.com/docs/quickstart-for-digital-wallets",
+                "_blank",
+              )
+              ?.focus();
+          }}
+        >
+          API Quickstart
+          <Icon
+            iconName="external_link"
+            color="currentColor"
+            className="text-gray-600"
+          />
+        </Button>
+
+        <Clickable
+          onClick={() => {
+            trackEvent(null, LEDGERS_EVENTS.GET_IN_TOUCH_CLICKED);
+            window
+              .open("https://www.moderntreasury.com/talk-to-us", "_blank")
+              ?.focus();
+          }}
+        >
+          <span className="text-sm font-medium text-gray-600">
+            Get in touch
+          </span>
+        </Clickable>
+      </Stack>
+    </Stack>
+  );
+}
+
+export default LedgerAccountsEmptyState;

@@ -1,0 +1,287 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { connect } from "react-redux";
+import { BeatLoader } from "react-spinners";
+import { isEmpty, isNil } from "lodash";
+import {
+  updateQuery,
+  searchEntity,
+  loadPage,
+  loadLedgerEntities,
+} from "../actions";
+import requestApi from "../../common/utilities/requestApi";
+import AccountingCategorySelect from "../components/AccountingCategorySelect";
+import { parse, stringify } from "../../common/utilities/queryString";
+import { useUpsertPaymentOrderMutation } from "../../generated/dashboard/graphqlSchema";
+import { Alert, IndexTable, PaginationRow } from "../../common/ui-components";
+import Gon from "../../common/utilities/gon";
+import { useDispatchContext } from "../MessageProvider";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+function AccountingSyncView({
+  updateQuery: updateQueryFunc,
+  searchLedgerRecords,
+  loadLedgerRecordsPage,
+  loadLedgerEntities: loadLedgerEntitiesFunc,
+  ledgerRecords,
+  paymentOrders,
+  match: {
+    params: { ledgerId },
+  },
+}) {
+  const {
+    ui: {
+      errorMessage = "",
+      successMessage = "",
+      ledger: { vendor = "" } = {},
+    },
+  } = Gon.gon;
+  const { dispatchError, dispatchSuccess } = useDispatchContext();
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [actionExcludedRows, setActionExcludedRows] = useState([]);
+  const [actionHints, setActionHints] = useState({});
+  const [paymentOrderData, setPaymentOrderData] = useState([]);
+
+  useEffect(() => {
+    loadLedgerEntitiesFunc(["account"], null, dispatchError);
+  }, [loadLedgerEntitiesFunc, dispatchError]);
+
+  const [upsertPaymentOrderMutation] = useUpsertPaymentOrderMutation();
+
+  const findPaymentOrders = useCallback(
+    (page) => {
+      searchLedgerRecords(page, dispatchError)
+        .then(
+          ({
+            paymentOrders: newPaymentOrders,
+            ledgerRecords: newLedgerRecords,
+          }) => {
+            const tableData = newLedgerRecords.allIds.map((id) => {
+              const { ledgerable_id: paymentOrderId } =
+                newLedgerRecords.byId[id];
+
+              const selectField = (
+                <AccountingCategorySelect
+                  input={{
+                    value:
+                      newPaymentOrders.entities[paymentOrderId]
+                        .accounting_category,
+                    onChange: (value, option) => {
+                      const {
+                        metadata: { id: localId },
+                      } = option;
+
+                      upsertPaymentOrderMutation({
+                        variables: {
+                          input: {
+                            input: { id: localId, accountingCategory: value },
+                          },
+                        },
+                      })
+                        .then(
+                          ({
+                            data: {
+                              upsertPaymentOrder: { errors },
+                            },
+                          }) => {
+                            if (errors.length) {
+                              dispatchError(errors);
+                            } else {
+                              findPaymentOrders();
+                            }
+                          },
+                        )
+                        .catch(() => dispatchError("An error occurred"));
+                    },
+                  }}
+                  metadata={{ id: paymentOrderId }}
+                />
+              );
+
+              const data = newPaymentOrders.entities[paymentOrderId];
+
+              // Put the payment order's data into the table but the ID is for the ledger record
+              return {
+                ...(data.receiving_account_type === "ExternalAccount" && {
+                  accounting_category_select: selectField,
+                }),
+                ...data,
+                id,
+              };
+            });
+            setPaymentOrderData(tableData);
+
+            const queryParams = stringify({
+              id: newLedgerRecords.allIds,
+              class_name: "PaymentOrder",
+            });
+            return requestApi(
+              `/accounting/ledger_records/check_syncable?${queryParams}`,
+              null,
+              "GET",
+            ).json(({ data }) => {
+              const excludedRows = Object.keys(data).filter((id) => data[id]);
+              setActionExcludedRows(excludedRows);
+
+              const hints = {};
+              excludedRows.forEach((id) => {
+                hints[id] = data[id].join(" ");
+              });
+
+              setActionHints(hints);
+            });
+          },
+        )
+        .then(() => {
+          setLoading(false);
+          setSyncing(false);
+        })
+        .catch(() => dispatchError("An error occurred"));
+    },
+    [dispatchError, searchLedgerRecords, upsertPaymentOrderMutation],
+  );
+
+  useEffect(() => {
+    const queryParams = parse(window.location.search);
+    const page = isNil(queryParams.page) ? 1 : parseInt(queryParams.page, 10);
+
+    updateQueryFunc({
+      ...queryParams,
+      ledger_sync_status: "unsynced",
+      ledger_id: ledgerId,
+      ledgerable_type: "PaymentOrder",
+      per_page: 10,
+      page,
+    });
+  }, [ledgerId, updateQueryFunc]);
+
+  useEffect(() => {
+    setLoading(true);
+    findPaymentOrders(ledgerRecords.query.page);
+  }, [findPaymentOrders, ledgerRecords.query.page]);
+
+  const updateFunc = (ids, status) => {
+    if (syncing) {
+      return;
+    }
+
+    setSyncing(true);
+
+    if (ids.length === 1) {
+      const id = ids[0];
+      requestApi(`/accounting/ledger_records/${id}`, null, "PATCH", { status })
+        .json(() => {
+          const { ledgerable_id: ledgerableId } = ledgerRecords.byId[id];
+          const { sentence } = paymentOrders.entities[ledgerableId];
+          dispatchSuccess(`${sentence} has been ${status}`);
+          findPaymentOrders();
+        })
+        .catch((error) => {
+          try {
+            const {
+              errors: { message },
+            } = JSON.parse(error.message);
+            dispatchError(message);
+          } catch (e) {
+            dispatchError(
+              "An error occurred. Try refreshing the page as you may be operating on stale data",
+            );
+          } finally {
+            findPaymentOrders();
+          }
+        });
+    } else {
+      requestApi("/accounting/ledger_records/bulk_update", null, "POST", {
+        ids,
+        status,
+      })
+        .json((data) => {
+          if (data.all_succeeded) {
+            dispatchSuccess(
+              `${ids.length} payment order${
+                ids.length > 1 ? "s" : ""
+              } ${status}`,
+            );
+          } else {
+            dispatchError(
+              "One or more of your actions failed. Scroll over the hints below to see the blockers.",
+            );
+          }
+          findPaymentOrders();
+        })
+        .catch(() => findPaymentOrders());
+    }
+  };
+
+  const actions = {
+    Sync: (_actionName, ids) => updateFunc(ids, "synced"),
+    Skip: (_actionName, ids) => updateFunc(ids, "skipped"),
+  };
+
+  let content;
+  if (loading) {
+    content = <BeatLoader color="#123abc" />;
+  } else {
+    content = (
+      <div className="form-section">
+        {isEmpty(actionExcludedRows) ||
+        errorMessage ||
+        successMessage ? null : (
+          <Alert alertType="info" className="mb-2">
+            Some payment orders cannot be synced. Scroll over the hints below to
+            see the blockers.
+          </Alert>
+        )}
+
+        <div className="index-table table w-full">
+          <IndexTable
+            enableActions
+            dataMapping={{
+              account_short: "Account",
+              sentence: "Description",
+              effective_date: "Payment Date",
+              accounting_category_select: "Accounting Category",
+            }}
+            styleMapping={{
+              account_short: "table-entry-hide-small",
+              effective_date: "table-entry-hide-small",
+              accounting_category_select:
+                "table-entry-hide-small table-entry-allow-overflow",
+            }}
+            data={paymentOrderData}
+            actions={actions}
+            actionHints={actionHints}
+          />
+        </div>
+
+        <PaginationRow data={ledgerRecords} loadPage={loadLedgerRecordsPage} />
+      </div>
+    );
+  }
+
+  return (
+    <PageHeader hideBreadCrumbs title={`${vendor} Sync`}>
+      {content}
+    </PageHeader>
+  );
+}
+
+const mapStateToProps = (state) => ({
+  paymentOrders: state.paymentOrders,
+  ledgerRecords: state.ledgerRecords,
+});
+
+const mapDispatchToProps = (dispatch) => ({
+  searchLedgerRecords: (page, dispatchError) =>
+    dispatch(searchEntity("ledgerRecords", page, true, dispatchError)),
+  loadLedgerRecordsPage: (isNext) =>
+    dispatch(loadPage("ledgerRecords", isNext, true, null)),
+  updateQuery: (queryUpdates) =>
+    dispatch(updateQuery("ledgerRecords", queryUpdates)),
+  loadLedgerEntities: (query, ledgerId, dispatchError) =>
+    dispatch(
+      loadLedgerEntities({ ledger_sync_type: query }, ledgerId, dispatchError),
+    ),
+});
+
+export default connect(mapStateToProps, mapDispatchToProps)(AccountingSyncView);

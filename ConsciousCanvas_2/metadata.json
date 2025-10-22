@@ -1,0 +1,7 @@
+{
+  "name": "ConsciousCanvas",
+  "description": "An AI-powered content generation app that allows users to create images, stories, philosophical reflections, code snippets, and song lyrics based on their prompts using Google Gemini models. Features include mode selection and voice input for prompts.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

@@ -1,0 +1,393 @@
+import React, { useState } from "react";
+import isEmpty from "lodash/isEmpty";
+import { ClipLoader } from "react-spinners";
+import { v4 as uuidv4 } from "uuid";
+import { omit } from "lodash";
+import { createDocuments, deleteDocuments } from "../actions";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  DateTime,
+  Dropzone,
+  FieldGroup,
+  Icon,
+  IndexTable,
+  IndexTableSkeletonLoader,
+  Input,
+  Label,
+  SelectField,
+} from "../../common/ui-components";
+import { useDocumentUploadContainerQuery } from "../../generated/dashboard/graphqlSchema";
+import { useDispatchContext } from "../MessageProvider";
+
+const DOCUMENT_DATA_MAPPING = {
+  filename: "Name",
+  type: "Category",
+  createdAt: "Created",
+};
+
+const DOCUMENT_DATA_MAPPING_WITH_DELETED = {
+  ...DOCUMENT_DATA_MAPPING,
+  discardedAt: "Deleted",
+};
+
+export type Document = {
+  id: string;
+  document_type: string;
+  file: File;
+  error: Record<string, string>;
+};
+
+export type DocumentTypeOptions = {
+  label: string;
+  value: string;
+};
+
+function addIdsToDocs(docs: Array<File>) {
+  const mappedDocs = {};
+  docs.forEach((d) => {
+    const id = uuidv4();
+    mappedDocs[id] = {
+      id,
+      document_type: "",
+      file: d,
+    };
+  });
+
+  return mappedDocs;
+}
+
+interface DocuemntUploadContainerProps {
+  skipInitialFetch?: boolean;
+  enableActions?: boolean;
+  enableSave?: boolean;
+  enableShowDeletedCheckbox?: boolean;
+  enableDeleteAction?: boolean;
+  enableDownloadOnClick?: boolean;
+  categoryLabel?: string;
+  createDocumentLabel?: string;
+  documentTypeOptions?: DocumentTypeOptions[];
+  hideIndexTable?: boolean;
+  documentable_id: string;
+  documentable_type: string;
+  onPendingDocumentChange?: (docs: Record<string, Document>) => void;
+}
+
+function DocumentUploadContainer({
+  skipInitialFetch,
+  enableActions = true,
+  enableSave = true,
+  enableShowDeletedCheckbox = true,
+  enableDeleteAction = true,
+  enableDownloadOnClick = true,
+  categoryLabel,
+  createDocumentLabel,
+  documentable_id: documentableId,
+  documentable_type: documentableType,
+  documentTypeOptions = [],
+  hideIndexTable = false,
+  onPendingDocumentChange,
+}: DocuemntUploadContainerProps) {
+  const {
+    loading,
+    data: documentsData,
+    refetch,
+  } = useDocumentUploadContainerQuery({
+    variables: {
+      documentableId,
+      documentableType,
+      showDeleted: false,
+    },
+    skip: skipInitialFetch,
+  });
+  const { dispatchError } = useDispatchContext();
+  const [updating, setUpdating] = useState(false);
+  const [pendingDocuments, setPendingDocuments] = useState<
+    Record<string, Document>
+  >({});
+  const [failedDocuments, setFailedDocuments] = useState<Array<Document>>([]);
+  const [showDiscarded, setShowDiscarded] = useState(false);
+
+  function onDrop(newPendingDocuments: Array<File>) {
+    const pendingDocs = {
+      ...pendingDocuments,
+      ...addIdsToDocs(newPendingDocuments),
+    };
+    setPendingDocuments(pendingDocs);
+    if (onPendingDocumentChange) {
+      onPendingDocumentChange(pendingDocs);
+    }
+  }
+
+  async function loadDocuments() {
+    setUpdating(true);
+    await refetch({
+      showDeleted: !showDiscarded,
+    }).then(() => {
+      setShowDiscarded(!showDiscarded);
+      setUpdating(false);
+    });
+  }
+
+  async function initiateDocumentCreate() {
+    setUpdating(true);
+    await createDocuments(documentableId, documentableType, pendingDocuments)
+      .then(async (failedDocs: Array<Document>) => {
+        setUpdating(false);
+        setFailedDocuments(failedDocs);
+        setPendingDocuments({});
+        if (onPendingDocumentChange) {
+          onPendingDocumentChange({});
+        }
+        await refetch();
+      })
+      .catch(() => {
+        dispatchError("Sorry, we were unable to load your files.");
+      });
+  }
+
+  async function handleDeleteDocuments(_actionName, ids: Array<string>) {
+    setUpdating(true);
+    await deleteDocuments(ids).then(async () => {
+      setUpdating(false);
+      await refetch();
+    });
+  }
+
+  function renderDocumentsTable() {
+    if (!enableSave || !documentsData || hideIndexTable) {
+      return undefined;
+    }
+
+    const mapping = {
+      ...DOCUMENT_DATA_MAPPING,
+      ...(showDiscarded ? { discardedAt: "Deleted" } : {}),
+    };
+
+    return (
+      <IndexTable
+        enableActions
+        className="documents-table"
+        dataMapping={mapping}
+        data={documentsData.documents.map((doc) => ({
+          ...doc,
+          discardedAt: doc.discardedAt ? (
+            <DateTime timestamp={doc.discardedAt} />
+          ) : null,
+          createdAt: doc.createdAt ? (
+            <DateTime timestamp={doc.createdAt} />
+          ) : null,
+          path: enableDownloadOnClick ? doc.path : "",
+        }))}
+        downloadOnClick={enableDownloadOnClick}
+        actions={
+          enableActions && !showDiscarded && enableDeleteAction
+            ? {
+                Delete: handleDeleteDocuments,
+              }
+            : {}
+        }
+      />
+    );
+  }
+
+  function renderPendingDocuments(
+    documentTypeSelectOptions: DocumentTypeOptions[],
+  ) {
+    if (isEmpty(pendingDocuments)) {
+      return null;
+    }
+
+    const docRows = Object.keys(pendingDocuments).map((id, i) => {
+      const doc = pendingDocuments[id];
+      return (
+        <div
+          className="subsection-row subsection-row-with-action document-upload-row"
+          key={id}
+        >
+          <div className="form-text">{doc.file.name}</div>
+          {documentTypeSelectOptions.length > 0 && (
+            <SelectField
+              placeholder="Select a value..."
+              options={documentTypeSelectOptions}
+              selectValue={doc.document_type}
+              handleChange={(value: string) => {
+                const newPendingDocs = {
+                  ...pendingDocuments,
+                  [id]: {
+                    ...doc,
+                    document_type: value,
+                  },
+                };
+                setPendingDocuments(newPendingDocs);
+                if (onPendingDocumentChange) {
+                  onPendingDocumentChange(newPendingDocs);
+                }
+              }}
+              name={`category-${i}`}
+              dataId={id}
+            />
+          )}
+          {documentTypeSelectOptions.length === 0 && (
+            <Input
+              placeholder="Category"
+              value={pendingDocuments[id].document_type}
+              onChange={(e) => {
+                const newPendingDocs = {
+                  ...pendingDocuments,
+                  [id]: {
+                    ...doc,
+                    document_type: e.target.value,
+                  },
+                };
+                setPendingDocuments(newPendingDocs);
+                if (onPendingDocumentChange) {
+                  onPendingDocumentChange(newPendingDocs);
+                }
+              }}
+              name={`category-${i}`}
+              dataId={id}
+            />
+          )}
+          <Button
+            onClick={() => {
+              const newPendingDocs = omit({ ...pendingDocuments }, id);
+              setPendingDocuments(newPendingDocs);
+              if (onPendingDocumentChange) {
+                onPendingDocumentChange(newPendingDocs);
+              }
+            }}
+          >
+            <Icon
+              iconName="clear"
+              size="xs"
+              color="currentColor"
+              className="text-gray-300"
+            />
+          </Button>
+        </div>
+      );
+    });
+
+    return (
+      <div>
+        <div className="pending-documents form-subsection">
+          <div className="subsection-header">
+            <div>File Name</div>
+            <div className="with-extra-space-for-button">
+              {categoryLabel || "Category (Optional)"}
+            </div>
+          </div>
+          {docRows}
+          <div className="action-row">
+            {enableSave && (
+              <Button
+                buttonType="primary"
+                disabled={loading}
+                onClick={() => {
+                  void initiateDocumentCreate();
+                }}
+              >
+                {createDocumentLabel || "Create Documents"}
+              </Button>
+            )}
+            {loading && enableSave && (
+              <div className="loader">
+                <ClipLoader loading color="#123abc" size={20} />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function formatUploadError(fileName: string, error: string): string {
+    const fileType = fileName.split(".")?.pop() || "";
+    const uploadErrorParsed = JSON.parse(error || "{}") as {
+      errors: { message: string };
+    };
+    const errorMessage = uploadErrorParsed?.errors?.message;
+    switch (errorMessage) {
+      case "The file type you uploaded is not supported":
+        return `File type ${
+          fileType ? `(.${fileType}) ` : ""
+        }is not supported.`;
+      case "Payload Too Large":
+        return `File size is too large (>25MB).`;
+      default:
+        return errorMessage;
+    }
+  }
+
+  function renderRejectedDocuments() {
+    if (!enableSave) {
+      return undefined;
+    }
+
+    if (isEmpty(failedDocuments)) {
+      return null;
+    }
+
+    return (
+      <Alert alertType="danger" className="mb-6">
+        <div>
+          <span>
+            Sorry, but we weren’t able to upload the following files:
+            <br />
+          </span>
+          <ul className="list-disc px-4">
+            {failedDocuments.map((d: Document) => (
+              <li key={d.id}>
+                {d.file.name}: {formatUploadError(d.file.name, d.error?.text)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="document-upload-container">
+      {renderRejectedDocuments()}
+      {enableSave && enableShowDeletedCheckbox && (
+        <div className="mb-4 flex justify-end">
+          <FieldGroup direction="left-to-right">
+            <Checkbox
+              id="showDiscarded"
+              name="showDiscarded"
+              checked={showDiscarded}
+              onChange={() => {
+                void loadDocuments();
+              }}
+            />
+            <Label className="text-sm">Show Deleted Documents</Label>
+          </FieldGroup>
+        </div>
+      )}
+      {(loading || updating) && enableSave ? (
+        <IndexTableSkeletonLoader
+          headers={Object.values(DOCUMENT_DATA_MAPPING_WITH_DELETED)}
+          numRows={4}
+        />
+      ) : (
+        renderDocumentsTable()
+      )}
+      {enableActions ? (
+        <Dropzone
+          backgroundColor="bg-white"
+          className="mt-4"
+          name="documents-dropzone"
+          onDrop={onDrop}
+        />
+      ) : null}
+      <div className="document-section">
+        {renderPendingDocuments(documentTypeOptions)}
+      </div>
+    </div>
+  );
+}
+
+export default DocumentUploadContainer;

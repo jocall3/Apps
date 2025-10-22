@@ -1,0 +1,77 @@
+.react-select-container {
+  @apply p-0 text-sm;
+
+  .react-select__value-container {
+    @apply -my-px h-8 py-0;
+  }
+
+  .react-select__value-container.react-select__value-container--is-multi {
+    @apply my-0 h-full py-px;
+  }
+
+  .react-select__value-container.react-select__value-container--has-value {
+    @apply border-border-default pl-2;
+
+    .react-select__single-value {
+      @apply text-sm;
+    }
+
+    .react-select__single-value--is-disabled {
+      @apply text-text-muted;
+    }
+  }
+
+  .react-select__clear-indicator {
+    @apply flex items-center justify-center p-0;
+
+    svg path {
+      @apply fill-current;
+    }
+  }
+
+  .react-select__indicator.react-select__dropdown-indicator {
+    @apply p-0 pr-1;
+  }
+
+  .react-select__group-heading {
+    @apply text-xs font-medium;
+  }
+
+  .react-select__menu {
+    .react-select__option {
+      @apply rounded-sm text-sm;
+
+      // to get scrollbar styling correct, have to subtract 4px (width of scrollbar) from option widths
+      width: calc(100% - 4px);
+    }
+  }
+}
+
+.react-select__control {
+  @apply min-h-0 rounded-sm border border-alpha-black-100;
+  @apply min-h-8;
+
+  &.react-select__control--is-hovered {
+    @apply border-gray-100 no-underline shadow-none outline-none;
+  }
+
+  &.react-select__control--is-focused {
+    @apply border-blue-500 no-underline shadow-none outline-none;
+  }
+
+  &.react-select__control--is-disabled {
+    @apply pointer-events-auto cursor-not-allowed border-gray-50 bg-white;
+
+    &:hover {
+      @apply border-gray-50 bg-white;
+    }
+
+    .react-select__placeholder {
+      @apply text-gray-300;
+    }
+  }
+
+  &.react-select__single-value--is-disabled {
+    @apply text-text-muted;
+  }
+}

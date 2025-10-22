@@ -1,0 +1,233 @@
+import React from "react";
+import { Field, FieldArray, useFormikContext } from "formik";
+import { isEmpty, isNil } from "lodash";
+import {
+  Button,
+  FieldGroup,
+  FieldsRow,
+  Icon,
+  Label,
+} from "../../common/ui-components";
+import { FormikSelectField } from "../../common/formik";
+import {
+  ADDRESS_CMRA_OPTIONS,
+  ADDRESS_DELIVERABILITY_OPTIONS,
+  ADDRESS_PROPERTY_TYPE_OPTIONS,
+  ADDRESS_REGISTERED_AGENT_OPTIONS,
+  BUSINESS_NAME_OPTIONS,
+  INDUSTRY_OPTIONS,
+  NEGATED_RULE_OPERATOR_MAPPING,
+  PEOPLE_VERIFICATION_OPTIONS,
+  PHONE_OPTIONS,
+  RULE_KEY_MAPPING,
+  RULE_OPERATOR_MAPPING,
+  SOS_ACTIVE_OPTIONS,
+  SOS_DOMESTIC_OPTIONS,
+  SOS_INACTIVE_OPTIONS,
+  SOS_MATCH_OPTIONS,
+  SOS_NOT_FOUND_OPTIONS,
+  SOS_UNKNOWN_OPTIONS,
+  TIN_OPTIONS,
+  WATCHLIST_OPTIONS,
+  WEBSITE_PARKED_OPTIONS,
+  WEBSITE_STATUS_OPTIONS,
+  WEBSITE_VERIFICATION_OPTIONS,
+} from "../constants";
+import {
+  RulePrimitivesEnum,
+  Compliance__RuleActionEnum,
+} from "../../generated/dashboard/graphqlSchema";
+
+type ComplianceRuleInput = {
+  action: Compliance__RuleActionEnum;
+  conditions: Array<DenormalizedRule>;
+  id?: string;
+  name?: string;
+};
+
+type OperatorFieldOption = {
+  key: string;
+  value: string;
+  label: string;
+  operator?: string;
+};
+
+type DenormalizedRule = {
+  field: string;
+  operator: string;
+  value: string;
+};
+
+const TOP_LEVEL_OPERATOR = [
+  { value: "and", label: "Match All" },
+  { value: "or", label: "Match Any" },
+];
+
+const FIELD_TYPE_OPTIONS_MAPPING = {
+  business_name: BUSINESS_NAME_OPTIONS,
+  tin: TIN_OPTIONS,
+  people_verification: PEOPLE_VERIFICATION_OPTIONS,
+  watchlist: WATCHLIST_OPTIONS,
+  sos_domestic: SOS_DOMESTIC_OPTIONS,
+  sos_match: SOS_MATCH_OPTIONS,
+  sos_active: SOS_ACTIVE_OPTIONS,
+  sos_inactive: SOS_INACTIVE_OPTIONS,
+  sos_unknown: SOS_UNKNOWN_OPTIONS,
+  sos_not_found: SOS_NOT_FOUND_OPTIONS,
+  address_property_type: ADDRESS_PROPERTY_TYPE_OPTIONS,
+  address_registered_agent: ADDRESS_REGISTERED_AGENT_OPTIONS,
+  address_cmra: ADDRESS_CMRA_OPTIONS,
+  address_deliverability: ADDRESS_DELIVERABILITY_OPTIONS,
+  website_status: WEBSITE_STATUS_OPTIONS,
+  website_verification: WEBSITE_VERIFICATION_OPTIONS,
+  website_parked: WEBSITE_PARKED_OPTIONS,
+  industry: INDUSTRY_OPTIONS,
+  phone: PHONE_OPTIONS,
+};
+
+function ComplianceKybRuleConditionSection() {
+  const { values } = useFormikContext();
+  const conditions = (values as ComplianceRuleInput)?.conditions;
+
+  function operatorFields(key: string): Array<OperatorFieldOption> {
+    const options: Array<OperatorFieldOption> = [];
+
+    function addOption(operator: string) {
+      options.push({
+        value: operator,
+        label: RULE_OPERATOR_MAPPING[operator],
+        key,
+      });
+      options.push({
+        value: `not_${operator}`,
+        label: NEGATED_RULE_OPERATOR_MAPPING[operator],
+        key,
+      });
+    }
+
+    switch (key) {
+      case "business_name":
+      case "address_verification":
+      case "tin":
+      case "people_verification":
+      case "watchlist":
+      case "sos_domestic":
+      case "sos_match":
+      case "sos_active":
+      case "sos_inactive":
+      case "sos_unknown":
+      case "sos_not_found":
+      case "address_property_type":
+      case "address_registered_agent":
+      case "address_cmra":
+      case "address_deliverability":
+      case "website_status":
+      case "website_verification":
+      case "website_parked":
+      case "industry":
+      case "phone":
+        // fall through
+        addOption(RulePrimitivesEnum.Eql);
+        break;
+      default:
+        break;
+    }
+
+    return options;
+  }
+
+  return (
+    <div className="pb-6 pt-2">
+      <FieldGroup className="w-1/2 pb-2">
+        <Label>Match Type</Label>
+        <Field
+          id="operator"
+          type="select"
+          name="operator"
+          label="Match Type"
+          component={FormikSelectField}
+          options={TOP_LEVEL_OPERATOR}
+        />
+      </FieldGroup>
+
+      <FieldArray
+        name="conditions"
+        render={(arrayHelpers) => (
+          <div>
+            {conditions?.map((condition: DenormalizedRule, index: number) => (
+              <div key={condition.toString()}>
+                <FieldsRow columns={4}>
+                  <Field
+                    id={`conditions.${index}.field`}
+                    type="select"
+                    name={`conditions.${index}.field`}
+                    placeholder="Field"
+                    value
+                    component={FormikSelectField}
+                    options={Object.entries(
+                      RULE_KEY_MAPPING.ComplianceKybRule,
+                    ).map(([key, name]) => ({ value: key, label: name }))}
+                  />
+                  <Field
+                    id={`conditions.${index}.operator`}
+                    type="select"
+                    name={`conditions.${index}.operator`}
+                    placeholder="Operator"
+                    value
+                    component={FormikSelectField}
+                    options={operatorFields(conditions[index].field).map(
+                      ({ value, label }) => ({
+                        value,
+                        label,
+                      }),
+                    )}
+                  />
+                  <Field
+                    id={`conditions.${index}.value`}
+                    type="select"
+                    name={`conditions.${index}.value`}
+                    value
+                    component={FormikSelectField}
+                    placeholder="Value"
+                    isDisabled={isEmpty(conditions[index])}
+                    options={
+                      (FIELD_TYPE_OPTIONS_MAPPING[
+                        conditions[index]?.field
+                      ] as Record<string, string>[]) ||
+                      ([] as Record<string, string>[])
+                    }
+                  />
+                  <Button
+                    id="remove-rule-condition-btn"
+                    onClick={() => arrayHelpers.remove(index)}
+                    disabled={conditions?.length === 1}
+                  >
+                    <Icon
+                      iconName="clear"
+                      size="xs"
+                      color="currentColor"
+                      className="text-gray-300"
+                    />
+                  </Button>
+                </FieldsRow>
+              </div>
+            ))}
+
+            <Button
+              onClick={() => arrayHelpers.push("")}
+              disabled={
+                isNil(conditions[conditions.length - 1].value) ||
+                conditions[conditions.length - 1].value?.length === 0
+              }
+            >
+              <Icon iconName="add" />
+              <span>Add Condition</span>
+            </Button>
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+export default ComplianceKybRuleConditionSection;

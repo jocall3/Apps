@@ -1,0 +1,180 @@
+import React from "react";
+import isNil from "lodash/isNil";
+import isEmpty from "lodash/isEmpty";
+import {
+  AsyncSelectField,
+  Button,
+  PaginationRow,
+} from "../../common/ui-components";
+import { useDispatchContext } from "../MessageProvider";
+
+export default function AccountingUnsyncedCounterpartyView({
+  counterparties,
+  ledgerRecords,
+  updateLedgerRecord,
+  loadPageFunc,
+  updateEntityFunc,
+  handleAutoSync,
+  vendor,
+  loadOptions,
+}) {
+  const { dispatchError } = useDispatchContext();
+  const handleChange = (ledgerRecordId, selectedValue) => {
+    updateEntityFunc(
+      {
+        ledger_resource_id: selectedValue.value,
+        ledger_resource_name: selectedValue.label,
+        ledger_sync_type: selectedValue.type,
+      },
+      "ledgerRecords",
+      ledgerRecordId,
+    );
+  };
+
+  return (
+    <div>
+      <div className="form-section matching-tools">
+        <h3>
+          <span>Matching Tools</span>
+          <div className="header-hint">{`Some of your counterparties may already be in ${vendor} as vendors or customers. If that's the case, Modern Treasury can automatically match your counterparties to those records in ${vendor}. If there is no match, you can still handle each counterparty below.`}</div>
+        </h3>
+        <Button
+          disabled={isEmpty(ledgerRecords.allIds)}
+          buttonType="primary"
+          onClick={handleAutoSync}
+        >
+          Automatically Match
+        </Button>
+      </div>
+
+      <div className="form-section">
+        <h3>Sync Individually</h3>
+        <div className="index-table table w-full">
+          <div className="table-head">
+            <div className="header-row index-table-row">
+              <div className="table-entry">MT Counterparty</div>
+              <div className="table-entry">{`Create in ${vendor}`}</div>
+              <div className="table-entry">{`Match in ${vendor}`}</div>
+              <div className="table-entry">Other Actions</div>
+            </div>
+          </div>
+
+          <div className="table-body">
+            {isEmpty(ledgerRecords.allIds) ? (
+              <div className="index-table-row highlighted-row">
+                <div className="table-entry">
+                  <span role="img" aria-label="Success">
+                    🎉 All Done!
+                  </span>
+                </div>
+              </div>
+            ) : null}
+            {ledgerRecords.allIds.map((id) => {
+              const { ledgerable_id: ledgerableId } = ledgerRecords.byId[id];
+              let name;
+              if (counterparties.entities[ledgerableId]) {
+                ({ name } = counterparties.entities[ledgerableId]);
+              }
+
+              return (
+                <div
+                  key={id}
+                  className="index-table-row index-table-row-multiple-elements"
+                >
+                  <div className="table-entry">
+                    <a
+                      href={`/counterparties/${ledgerableId}`}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {name}
+                    </a>
+                  </div>
+                  <div className="table-entry">
+                    <Button
+                      onClick={() => {
+                        const data = {
+                          status: "synced",
+                          ledger_resource_id: null,
+                          ledger_sync_type: "vendor",
+                        };
+                        updateLedgerRecord(id, data);
+                      }}
+                    >
+                      {`Create ${vendor} Vendor`}
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        const data = {
+                          status: "synced",
+                          ledger_resource_id: null,
+                          ledger_sync_type: "customer",
+                        };
+                        updateLedgerRecord(id, data);
+                      }}
+                    >
+                      {`Create ${vendor} Customer`}
+                    </Button>
+                  </div>
+                  <div className="table-entry table-entry-allow-overflow">
+                    <AsyncSelectField
+                      className="w-full"
+                      required
+                      name={`${id}_ledger_record`}
+                      loadOptions={loadOptions}
+                      selectValue={{
+                        value: ledgerRecords.byId[id].ledger_resource_id,
+                        label: ledgerRecords.byId[id].ledger_resource_name,
+                      }}
+                      handleChange={(...args) => {
+                        handleChange(id, ...args);
+                      }}
+                      noOptionsMessage={(val) =>
+                        val.inputValue === ""
+                          ? "Type to see options"
+                          : "No options"
+                      }
+                    />
+                    <Button
+                      disabled={isNil(
+                        ledgerRecords.byId[id].ledger_resource_id,
+                      )}
+                      onClick={() => {
+                        const data = {
+                          ...ledgerRecords.byId[id],
+                          status: "synced",
+                        };
+                        updateLedgerRecord(id, data);
+                      }}
+                    >
+                      {`Match ${vendor} Record`}
+                    </Button>
+                  </div>
+                  <div className="table-entry">
+                    <Button
+                      type="primary"
+                      onClick={() => {
+                        const data = {
+                          status: "skipped",
+                        };
+                        updateLedgerRecord(id, data);
+                      }}
+                    >
+                      Skip Sync
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <PaginationRow
+          data={ledgerRecords}
+          loadPage={(isNext) =>
+            loadPageFunc("ledgerRecords", isNext, dispatchError)
+          }
+        />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,72 @@
+import React, { useState } from "react";
+import { useApiKeySelectQuery } from "../../generated/dashboard/graphqlSchema";
+import { FieldGroup, Label, SelectField } from "../../common/ui-components";
+
+export const ALL_API_KEYS_ID = "all-api-keys";
+
+interface ApiKeySelectProps {
+  overrideOnApiKeySelect: (value: string) => void;
+  overrideCurrentApiKeyId: string | null;
+  hideLabel: boolean;
+  disabled?: boolean;
+}
+
+function ApiKeySelect({
+  overrideOnApiKeySelect,
+  overrideCurrentApiKeyId,
+  hideLabel,
+  disabled = false,
+}: ApiKeySelectProps) {
+  const [selectedApiKeyId, setSelectedApiKeyId] = useState<string | null>(
+    overrideCurrentApiKeyId,
+  );
+
+  const { data, error } = useApiKeySelectQuery({ skip: disabled });
+  const allApiKeys = [{ label: "All API Keys", value: ALL_API_KEYS_ID }];
+  if (!error) {
+    data?.apiKeysUnpaginated.forEach((key) =>
+      allApiKeys.push({ label: key.name, value: key.id }),
+    );
+  }
+
+  function onApiKeySelect(value: string) {
+    if (overrideOnApiKeySelect) {
+      overrideOnApiKeySelect(value);
+    } else if (value === ALL_API_KEYS_ID) {
+      window.location.href = window.location.pathname;
+      setSelectedApiKeyId(null);
+    } else {
+      window.location.href = `${window.location.pathname}?api_key_id=${value}`;
+      setSelectedApiKeyId(value);
+    }
+  }
+
+  function selectedApiKey() {
+    if (overrideCurrentApiKeyId) {
+      return overrideCurrentApiKeyId;
+    }
+
+    return selectedApiKeyId || ALL_API_KEYS_ID;
+  }
+
+  if (data) {
+    return (
+      <FieldGroup className="min-w-36">
+        <Label id="api-key-select">{hideLabel ? null : "API Key"}</Label>
+        <SelectField
+          required
+          handleChange={onApiKeySelect}
+          name="api-key-select"
+          selectValue={selectedApiKey()}
+          options={allApiKeys}
+          classes={[]}
+          disabled={disabled}
+        />
+      </FieldGroup>
+    );
+  }
+
+  return null;
+}
+
+export default ApiKeySelect;

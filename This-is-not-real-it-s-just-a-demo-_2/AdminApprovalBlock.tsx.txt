@@ -1,0 +1,179 @@
+import React from "react";
+import { startCase, lowerCase } from "lodash";
+import {
+  ProposedChange,
+  useCurrentOrganizationQuery,
+  Group,
+  Rule,
+  useReviewReviewablesMutation,
+  RuleResourceTypeEnum,
+  ReviewActionEnum,
+  SafeInternalAccount,
+  User,
+} from "~/generated/dashboard/graphqlSchema";
+import { Alert, Button } from "~/common/ui-components";
+import { ApprovalBlock } from "../components/ApprovalBlock";
+import AdminApprovalRoleProposedChanges from "../components/AdminApprovalRoleProposedChanges";
+import AdminApprovalRuleProposedChanges from "../components/AdminApprovalRuleProposedChanges";
+import { useDispatchContext } from "../MessageProvider";
+
+function AdminApprovalBlock({
+  proposedChange,
+  currentUser,
+  entity,
+  accounts,
+}: {
+  proposedChange: ProposedChange | null | undefined;
+  currentUser: User | null | undefined;
+  entity?: Group | Rule | undefined;
+  accounts?: SafeInternalAccount[] | undefined;
+}) {
+  const { data, loading, error } = useCurrentOrganizationQuery();
+  const adminApprovalEnabled =
+    !loading && !error && data?.currentOrganization.adminApprovalRuleEnabled;
+  const userAdminGroup = currentUser?.contextedGroupMemberships.find(
+    (group) => group.name === "Administrators",
+  );
+
+  const [reviewReviewables] = useReviewReviewablesMutation({
+    refetchQueries: ["RuleView", "GroupPermissions", "ProposedChangeView"],
+  });
+
+  const { dispatchError, dispatchSuccess } = useDispatchContext();
+
+  if (!adminApprovalEnabled || !userAdminGroup || !proposedChange) {
+    return null;
+  }
+
+  const isOwnReview = currentUser?.id === proposedChange.createdBy?.id;
+
+  let content: React.ReactNode = null;
+  switch (proposedChange.entityType) {
+    case "Rule":
+      if (proposedChange.action === "delete")
+        content = <div>This rule is pending deletion.</div>;
+      else {
+        content = (
+          <AdminApprovalRuleProposedChanges proposedChange={proposedChange} />
+        );
+      }
+      break;
+    case "Group":
+      content = (
+        <AdminApprovalRoleProposedChanges
+          proposedChange={proposedChange}
+          group={entity as Group}
+          accounts={accounts}
+        />
+      );
+      break;
+    default:
+      break;
+  }
+
+  function reviewProposedChangeCallback(reviewAction: ReviewActionEnum | null) {
+    if (!proposedChange) {
+      dispatchError("No proposed change to review.");
+    } else if (!userAdminGroup) {
+      dispatchError("You do not have sufficient permissions to review.");
+    } else if (reviewAction === null) {
+      dispatchError("No selected review action.");
+    } else {
+      reviewReviewables({
+        variables: {
+          input: {
+            input: {
+              ids: [proposedChange.id],
+              reviewableType: RuleResourceTypeEnum.ApprovalsProposedChange,
+              reviewAction,
+              reviewAsGroupId: userAdminGroup.id,
+            },
+          },
+        },
+      })
+        .then((reviewData) => {
+          if (
+            reviewData.data?.reviewReviewables?.errors.length ||
+            !reviewData.data?.reviewReviewables?.allSucceeded
+          ) {
+            dispatchError(`${reviewAction} was unsuccessful.`);
+          } else {
+            let message: string;
+            if (reviewAction === ReviewActionEnum.Approve) {
+              message = "Changes approved.";
+            } else {
+              message = "Changes denied.";
+            }
+            dispatchSuccess(message);
+            if (proposedChange.action === "create") {
+              window.location.href = "/approvals/admin_approvals";
+            }
+          }
+        })
+        .catch(() => {
+          dispatchError("An error occurred.");
+        });
+    }
+  }
+
+  const entityType = proposedChange.prettyEntityType;
+  let action = startCase(proposedChange.action) || "Changes";
+  let alertText = `You cannot edit the ${lowerCase(
+    entityType,
+  )} when there is a pending edit.`;
+  if (proposedChange.action === "delete") {
+    action = "Deletion";
+    alertText = `You cannot edit the ${lowerCase(
+      entityType,
+    )} when there is a pending deletion.`;
+  } else if (proposedChange.action === "create") {
+    action = "Creation";
+    alertText = `${entityType} will not be created until approved by an admin.`;
+  }
+
+  return (
+    <div className="-mt-6 mb-4 space-y-2">
+      <Alert alertType="info">{alertText}</Alert>
+      <div className="mb-4 gap-2 rounded border border-alpha-black-100 bg-white p-3">
+        <ApprovalBlock
+          renderReviewerDetails
+          rules={[
+            {
+              activeRule: true,
+              requiredReviewers: [
+                {
+                  numberOfReviewers: 1,
+                  conditionalGroups: [userAdminGroup],
+                },
+              ],
+              requiredReviewDescription: `Pending ${entityType} ${action}, Admin Approval Required`,
+            },
+          ]}
+        >
+          <div className="mt-4">{content}</div>
+          {(!currentUser?.id || isOwnReview) && (
+            <Alert alertType="info" className="mt-4">
+              You cannot review your own proposed change.
+            </Alert>
+          )}
+          <div className="mt-4 flex w-full flex-row gap-2">
+            {[ReviewActionEnum.Approve, ReviewActionEnum.Deny].map(
+              (reviewAction) => (
+                <Button
+                  buttonType="secondary"
+                  disabled={!currentUser?.id || isOwnReview}
+                  fullWidth
+                  onClick={() => reviewProposedChangeCallback?.(reviewAction)}
+                >
+                  {startCase(reviewAction)}
+                </Button>
+              ),
+            )}
+          </div>
+        </ApprovalBlock>
+      </div>
+    </div>
+  );
+}
+
+export default AdminApprovalBlock;

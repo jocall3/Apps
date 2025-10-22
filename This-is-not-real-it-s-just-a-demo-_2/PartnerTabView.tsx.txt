@@ -1,0 +1,60 @@
+import React, { useState } from "react";
+import { useOnboardingPartnerViewQuery } from "../../generated/dashboard/graphqlSchema";
+import PartnerForm from "./PartnerForm";
+import PartnerContactsHome from "./PartnerContactsHome";
+import PartnerHeader, {
+  PARTNER_CONTACTS_TAB,
+  PARTNER_FORM_TAB,
+} from "../components/PartnerHeader";
+
+interface PartnerTabViewProps {
+  match: {
+    params: {
+      partner_id?: string;
+    };
+  };
+}
+
+function PartnerTabView({
+  match: {
+    params: { partner_id: partnerId },
+  },
+}: PartnerTabViewProps) {
+  const [selectedTab, setSelectedTab] = useState<string>(PARTNER_FORM_TAB);
+  const { data, loading } = useOnboardingPartnerViewQuery({
+    variables: {
+      partnerId: partnerId ?? "",
+    },
+  });
+  if (loading || !data) return null;
+  const { onboardingPartner } = data;
+  const { id, ...initialValues } = onboardingPartner ?? {};
+  const handleTabChange = (newTab: string) => {
+    setSelectedTab(newTab);
+  };
+  let content: JSX.Element | null;
+  switch (selectedTab) {
+    case PARTNER_FORM_TAB:
+      content = <PartnerForm existingId={id} initialValues={initialValues} />;
+      break;
+    case PARTNER_CONTACTS_TAB:
+      content = <PartnerContactsHome partnerId={id} />;
+      break;
+    default:
+      content = null;
+      break;
+  }
+
+  return (
+    <div className="p-6">
+      <PartnerHeader
+        onTabChange={handleTabChange}
+        selectedTab={selectedTab}
+        partnerName={onboardingPartner?.name}
+      />
+      {content}
+    </div>
+  );
+}
+
+export default PartnerTabView;

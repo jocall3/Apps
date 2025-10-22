@@ -1,0 +1,7 @@
+/* highlight.js */
+
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+    @apply text-cyan-400;
+}

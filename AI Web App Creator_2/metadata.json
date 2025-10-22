@@ -1,0 +1,5 @@
+{
+  "name": "AI Web App Creator",
+  "description": "A custom web browser that can load any webpage and use AI to generate a 'mini-app' concept based on the page's content and purpose.",
+  "requestFramePermissions": []
+}

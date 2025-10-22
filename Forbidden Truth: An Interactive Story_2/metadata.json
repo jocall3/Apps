@@ -1,0 +1,5 @@
+{
+  "name": "Forbidden Truth: An Interactive Story",
+  "description": "An interactive storybook game where user choices shape a narrative exploring the philosophical concept of a creator's role in the existence of good and evil. Generates images on the fly and allows downloading the story as a PDF.",
+  "requestFramePermissions": []
+}

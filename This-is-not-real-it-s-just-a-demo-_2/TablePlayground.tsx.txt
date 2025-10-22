@@ -1,0 +1,78 @@
+import React from "react";
+import { PageHeader } from "~/common/ui-components";
+import { ExportDataParams } from "~/app/components/ExportDataButton";
+import ListView from "../components/ListView";
+import { TransactionsHomeDocument } from "../../generated/dashboard/graphqlSchema";
+import {
+  EXPECTED_PAYMENT,
+  TRANSACTION,
+} from "../../generated/dashboard/types/resources";
+import {
+  mapFiltersToLegacyFormat,
+  mapLegacyQueryToNewFormat,
+  mapTransactionQueryToVariables,
+} from "../../common/search_components/transactionSearchComponents";
+
+const CRUMBS = [{ name: "Table Playground" }];
+
+const disableActionHoverMessage =
+  "You can only unreconcile Transactions that are reconciled with Expected Payments.";
+
+const EXPORT_DATA_PARAMS: ExportDataParams = [
+  { dropdownLabel: "Export Transactions" },
+  { params: { ctx_only: "true" }, dropdownLabel: "Export CTX Records" },
+];
+
+export default function TablePlayground() {
+  const filterExcludedRow: (item: Record<string, unknown>) => boolean = (
+    node,
+  ) => !node.reconciled || node.reconciledItemTypes !== EXPECTED_PAYMENT;
+
+  return (
+    <>
+      <PageHeader title="Table Playground" crumbs={CRUMBS} />
+      <div className="grid grid-cols-2">
+        <ListView
+          resource={TRANSACTION}
+          graphqlDocument={TransactionsHomeDocument}
+          mapQueryToVariables={mapTransactionQueryToVariables}
+          exportDataParams={EXPORT_DATA_PARAMS}
+          filterActionExcludedRow={filterExcludedRow}
+          disableActionsHoverMessage={disableActionHoverMessage}
+          legacyFilterMappers={{
+            queryToFilters: mapLegacyQueryToNewFormat,
+            queryToGraphqlArguments: mapTransactionQueryToVariables,
+            filtersToLegacyFormat: mapFiltersToLegacyFormat,
+          }}
+          enableActions
+          enableNewFilters
+          enableExportData
+          actions={{ Unreconcile: () => {} }}
+          scrollX
+          fullWidth
+        />
+        <ListView
+          resource={TRANSACTION}
+          graphqlDocument={TransactionsHomeDocument}
+          mapQueryToVariables={mapTransactionQueryToVariables}
+          exportDataParams={EXPORT_DATA_PARAMS}
+          filterActionExcludedRow={filterExcludedRow}
+          disableActionsHoverMessage={disableActionHoverMessage}
+          legacyFilterMappers={{
+            queryToFilters: mapLegacyQueryToNewFormat,
+            queryToGraphqlArguments: mapTransactionQueryToVariables,
+            filtersToLegacyFormat: mapFiltersToLegacyFormat,
+          }}
+          enableActions
+          enableNewFilters
+          enableExportData
+          actions={{ Unreconcile: () => {} }}
+          scrollX
+          fullWidth
+          favorites={new Set(["1"])}
+          favoritesEnabled
+        />
+      </div>
+    </>
+  );
+}

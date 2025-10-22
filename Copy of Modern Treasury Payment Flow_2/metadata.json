@@ -1,0 +1,5 @@
+{
+  "name": "Modern Treasury Payment Flow",
+  "description": "An application to demonstrate embedding the Modern Treasury payment UI.",
+  "requestFramePermissions": []
+}

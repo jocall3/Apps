@@ -1,0 +1,5 @@
+{
+  "name": "gopaijbo",
+  "description": "Access Gemini models with the OpenAI SDK",
+  "requestFramePermissions": []
+}

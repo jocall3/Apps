@@ -1,0 +1,5 @@
+{
+  "name": "FGL Genesis Console",
+  "description": "An interactive console that uses AI to tell stories based on the fictional Fractal Genesis Language (FGL), a language for weaving realities.",
+  "requestFramePermissions": []
+}

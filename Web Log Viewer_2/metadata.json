@@ -1,0 +1,5 @@
+{
+  "name": "Web Log Viewer",
+  "description": "A sophisticated tool to upload, view, filter, and analyze web logs exported from the 'Ultimate Web Logger' Chrome extension. Provides a clean, intuitive interface for inspecting network requests and resource loads.",
+  "requestFramePermissions": []
+}

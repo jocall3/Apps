@@ -1,0 +1,512 @@
+import React, { useCallback, useState } from "react";
+import { connect } from "react-redux";
+import {
+  archiveCounterparty as archiveCounterpartyFunc,
+  collectCounterpartyAccount as collectCounterpartyAccountFunc,
+} from "../actions";
+import CounterpartyDetailsView from "../components/CounterpartyDetailsView";
+import MetadataView from "../components/MetadataView";
+import InviteCounterpartyModal from "../components/InviteCounterpartyModal";
+import ExternalAccountMiniView from "./ExternalAccountMiniView";
+import sectionWithNavigator from "./sectionWithNavigator";
+import ListView from "../components/ListView";
+import CounterpartyVirtualAccounts from "./CounterpartyVirtualAccounts";
+import DocumentUploadContainer from "./DocumentUploadContainer";
+import {
+  useCounterpartyViewQuery,
+  PaymentOrdersForAssociatedEntityDocument,
+  TransactionsForAssociatedEntitiesDocument,
+  ExpectedPaymentsForAssociatedEntityDocument,
+  PaperItemMiniViewDocument,
+  InvoicesForAssociatedEntityDocument,
+} from "../../generated/dashboard/graphqlSchema";
+import AuditRecordsHome from "../components/AuditRecordsHome";
+import {
+  Alert,
+  Badge,
+  BadgeAction,
+  BadgeType,
+  Button,
+  ButtonClickEventTypes,
+  ConfirmModal,
+  Drawer,
+  PageHeader,
+} from "../../common/ui-components";
+import ExternalAccountView from "./ExternalAccountView";
+import {
+  COUNTERPARTY,
+  PAYMENT_ORDER,
+  EXPECTED_PAYMENT,
+  TRANSACTION,
+  PAPER_ITEM,
+  INVOICE,
+} from "../../generated/dashboard/types/resources";
+import requestApi from "../../common/utilities/requestApi";
+import { DispatchMessageFnType, useDispatchContext } from "../MessageProvider";
+import {
+  mapPaymentOrderQueryToVariables,
+  getAssociatedPaymentOrderSearchComponents,
+} from "../../common/search_components/paymentOrderSearchComponents";
+import {
+  mapTransactionQueryToVariables,
+  getAssociatedTransactionSearchComponents,
+} from "../../common/search_components/transactionSearchComponents";
+import { handleLinkClick } from "../../common/utilities/handleLinkClick";
+
+const SECTIONS = {
+  details: "Details",
+  bankAccounts: "Bank Accounts",
+  paymentOrders: "Payment Orders",
+  transactions: "Transactions",
+  expectedPayments: "Expected Payments",
+  virtualAccounts: "Virtual Accounts",
+  paperItems: "Paper Items",
+  invoices: "Invoices",
+  metadata: "Metadata",
+  documents: "Documents",
+  auditTrail: "Audit Trail",
+};
+
+type RouterProps = {
+  hideBreadCrumbs?: boolean;
+  match: {
+    params: {
+      counterparty_id: string;
+    };
+  };
+};
+
+type CounterpartyViewProps = {
+  setCurrentSection: (section: string) => void;
+  collectCounterpartyAccount: (
+    counterpartyId: string,
+    invitationForm: Record<string, unknown>,
+    dispatchSuccess: DispatchMessageFnType["dispatchSuccess"],
+    dispatchError: DispatchMessageFnType["dispatchError"],
+  ) => Promise<boolean>;
+  archiveCounterparty: (
+    id: string,
+    dispatchSuccess: DispatchMessageFnType["dispatchSuccess"],
+    dispatchError: DispatchMessageFnType["dispatchError"],
+  ) => Promise<void>;
+  currentSection: string;
+} & RouterProps;
+
+function CounterpartyView({
+  hideBreadCrumbs = false,
+  match: {
+    params: { counterparty_id: counterpartyId },
+  },
+  collectCounterpartyAccount,
+  archiveCounterparty,
+  currentSection,
+  setCurrentSection,
+}: CounterpartyViewProps) {
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [hideAlert, setHideAlert] = useState<boolean>(false);
+  const [isUpdatingCounterparty, setIsUpdatingCounterparty] =
+    useState<boolean>(false);
+  const [isUpdatingBankAccounts, setIsUpdatingBankAccounts] =
+    useState<boolean>(false);
+
+  const { dispatchError, dispatchSuccess } = useDispatchContext();
+
+  const { loading, data, error, refetch } = useCounterpartyViewQuery({
+    variables: {
+      id: counterpartyId,
+    },
+  });
+  const counterparty = !data || loading ? null : data.counterparty;
+  const accounts =
+    loading || error || !data || !data.counterparty
+      ? []
+      : data.counterparty?.externalAccounts.edges.map(({ node }) => node);
+
+  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
+
+  const canUpdateCounterparty = counterparty?.canUpdate ?? false;
+  const canViewExternalAccounts =
+    data?.abilities.ExternalAccount.canRead ?? false;
+  const isDiscarded = data ? counterparty?.discardedAt != null : false;
+  const canManageCustomEmailDomains =
+    data?.abilities.CustomEmailDomain.canUpdate ?? false;
+  const paymentOrderSearchComponents =
+    getAssociatedPaymentOrderSearchComponents();
+  const transactionSearchComponents =
+    getAssociatedTransactionSearchComponents();
+
+  const onArchiveCounterparty = useCallback(() => {
+    archiveCounterparty(counterpartyId, dispatchSuccess, dispatchError)
+      .then(() => refetch())
+      .catch(() => dispatchError("Could not delete"));
+  }, [
+    archiveCounterparty,
+    counterpartyId,
+    refetch,
+    dispatchError,
+    dispatchSuccess,
+  ]);
+
+  const onRedirectToPaymentOrder = useCallback(
+    (accountId: string, event: ButtonClickEventTypes) => {
+      handleLinkClick(
+        `/payment_orders/new?counterpartyId=${counterpartyId}&receivingAccountId=${accountId}`,
+        event,
+      );
+    },
+    [counterpartyId],
+  );
+
+  const query = { counterparty_id: counterpartyId };
+
+  const actionBadge = (() => {
+    if (isDiscarded) {
+      return <Badge text="Deleted" type={BadgeType.Default} />;
+    }
+
+    if (!canUpdateCounterparty) {
+      return null;
+    }
+
+    const actions: Array<BadgeAction> = [];
+
+    if (accounts.length === 1) {
+      if (!accounts[0].discardedAt) {
+        actions.push({
+          label: "Pay or Charge",
+          onClick: (event: ButtonClickEventTypes) =>
+            onRedirectToPaymentOrder(accounts[0].id, event),
+        });
+      }
+    } else if (accounts.length > 1) {
+      accounts.forEach((account) => {
+        if (!account.discardedAt) {
+          actions.push({
+            label: `Pay or Charge ${account.name} account`,
+            onClick: (event: ButtonClickEventTypes) =>
+              onRedirectToPaymentOrder(account.id, event),
+          });
+        }
+      });
+    }
+
+    actions.push({
+      label: "Send Invitation",
+      onClick: () => setIsInviteModalOpen(true),
+    });
+
+    if (canUpdateCounterparty) {
+      actions.push({
+        label: "Edit Counterparty",
+        onClick: () => {
+          setIsUpdatingBankAccounts(false);
+          setIsUpdatingCounterparty(true);
+          setCurrentSection("details");
+        },
+      });
+    }
+
+    if (canUpdateCounterparty) {
+      actions.push({
+        label: "Add or Edit Bank Accounts",
+        onClick: () => {
+          setIsUpdatingCounterparty(false);
+          setIsUpdatingBankAccounts(true);
+          setCurrentSection("bankAccounts");
+        },
+      });
+    }
+
+    actions.push({
+      label: "Delete Counterparty",
+      onClick: () => {
+        setIsConfirmDeleteOpen(true);
+      },
+      type: "danger",
+    });
+
+    return <Badge text="Actions" type={BadgeType.Cool} actions={actions} />;
+  })();
+
+  function pendingExternalAccountAlert(): JSX.Element | null {
+    const pendingAccount = accounts.find(
+      (account) => account?.status === "needs_approval",
+    );
+
+    return pendingAccount && pendingAccount.path && !hideAlert ? (
+      <Alert
+        alertType="warning"
+        className="mb-2"
+        onClear={(): void => setHideAlert(true)}
+      >
+        An External Account on this counterparty requires approval.
+        <Drawer
+          trigger={
+            <Button className="ml-1" buttonType="link">
+              Manage your pending approvals
+            </Button>
+          }
+          path={pendingAccount.path}
+          onClose={() => {
+            void (async () => {
+              await refetch();
+            })();
+          }}
+        >
+          <ExternalAccountView
+            hideBreadCrumbs
+            bypassConfirmModal
+            match={{
+              params: {
+                external_account_id: pendingAccount.id,
+              },
+            }}
+          />
+        </Drawer>
+      </Alert>
+    ) : null;
+  }
+
+  let content;
+
+  if (!data || loading) {
+    content = null;
+  } else {
+    switch (currentSection) {
+      case "details":
+        content = (
+          <CounterpartyDetailsView
+            isUpdatingCounterparty={isUpdatingCounterparty}
+            setIsUpdatingCounterparty={setIsUpdatingCounterparty}
+            counterpartyId={counterpartyId}
+          />
+        );
+        break;
+      case "bankAccounts":
+        if (canViewExternalAccounts) {
+          content = (
+            <ExternalAccountMiniView
+              isUpdatingBankAccounts={isUpdatingBankAccounts}
+              setIsUpdatingBankAccounts={setIsUpdatingBankAccounts}
+              name={counterparty?.name}
+              counterpartyId={counterpartyId}
+            />
+          );
+        } else {
+          content =
+            "You cannot view external accounts with your permissions. Please contact your administrator to gain permissions.";
+        }
+        break;
+      case "paymentOrders":
+        content = (
+          <ListView
+            graphqlDocument={PaymentOrdersForAssociatedEntityDocument}
+            resource={PAYMENT_ORDER}
+            constantQueryVariables={{
+              counterpartyId,
+            }}
+            mapQueryToVariables={mapPaymentOrderQueryToVariables}
+            defaultSearchComponents={
+              paymentOrderSearchComponents.defaultComponents
+            }
+            additionalSearchComponents={
+              paymentOrderSearchComponents.additionalComponents
+            }
+            initialShowSearchArea={false}
+            enableExportData
+            exportDataParams={{
+              params: {
+                counterparty_id: counterpartyId,
+              },
+            }}
+            scrollX
+          />
+        );
+        break;
+      case "transactions":
+        content = (
+          <ListView
+            resource={TRANSACTION}
+            graphqlDocument={TransactionsForAssociatedEntitiesDocument}
+            mapQueryToVariables={mapTransactionQueryToVariables}
+            styleMapping={{ reconciled: "actions" }}
+            constantQueryVariables={{
+              counterpartyId,
+            }}
+            defaultSearchComponents={
+              transactionSearchComponents.defaultComponents
+            }
+            additionalSearchComponents={
+              transactionSearchComponents.additionalComponents
+            }
+            initialShowSearchArea={false}
+            enableExportData
+            exportDataParams={{
+              params: {
+                counterparty_id: counterpartyId,
+              },
+            }}
+            scrollX
+          />
+        );
+        break;
+      case "virtualAccounts":
+        content = (
+          <CounterpartyVirtualAccounts counterpartyId={counterpartyId} />
+        );
+        break;
+      case "expectedPayments":
+        content = (
+          <ListView
+            graphqlDocument={ExpectedPaymentsForAssociatedEntityDocument}
+            resource={EXPECTED_PAYMENT}
+            constantQueryVariables={{
+              counterpartyId,
+            }}
+            enableExportData
+            exportDataParams={{
+              params: {
+                counterparty_id: counterpartyId,
+              },
+            }}
+          />
+        );
+        break;
+      case "paperItems":
+        content = (
+          <ListView
+            resource={PAPER_ITEM}
+            graphqlDocument={PaperItemMiniViewDocument}
+            constantQueryVariables={{
+              query,
+            }}
+            customizableColumns={false}
+            enableExportData
+            exportDataParams={{
+              params: {
+                query,
+              },
+            }}
+          />
+        );
+        break;
+      case "invoices":
+        content = (
+          <ListView
+            graphqlDocument={InvoicesForAssociatedEntityDocument}
+            resource={INVOICE}
+            constantQueryVariables={{
+              counterpartyId,
+            }}
+            disableMetadata
+            enableExportData
+            exportDataParams={{
+              params: {
+                counterparty_id: counterpartyId,
+              },
+            }}
+            scrollX
+          />
+        );
+        break;
+      case "documents":
+        content = (
+          <DocumentUploadContainer
+            documentable_id={counterpartyId}
+            documentable_type="Counterparty"
+          />
+        );
+        break;
+      case "metadata":
+        content = (
+          <MetadataView
+            initialMetadata={
+              counterparty?.metadata
+                ? (JSON.parse(counterparty?.metadata) as Array<{
+                    key: string;
+                    value: string;
+                  }>)
+                : []
+            }
+            enableActions={canUpdateCounterparty}
+            saveEntity={(metadata: Record<string, string>) =>
+              requestApi(`/counterparties/${counterpartyId}`, null, "PATCH", {
+                metadata,
+              }).res(() => refetch())
+            }
+            resource={COUNTERPARTY}
+          />
+        );
+        break;
+      case "auditTrail":
+        content = (
+          <AuditRecordsHome
+            queryArgs={{ entityId: counterpartyId, entityType: "Counterparty" }}
+            hideHeadline
+          />
+        );
+        break;
+      default:
+        content = null;
+    }
+  }
+
+  return (
+    <>
+      {pendingExternalAccountAlert()}
+      <PageHeader
+        title={counterparty?.name || ""}
+        loading={loading}
+        right={actionBadge}
+        sections={SECTIONS}
+        currentSection={currentSection}
+        setCurrentSection={(section: string) => setCurrentSection(section)}
+        hideBreadCrumbs={hideBreadCrumbs}
+      >
+        {canUpdateCounterparty && !isDiscarded ? (
+          <InviteCounterpartyModal
+            isOpen={isInviteModalOpen}
+            setIsOpen={setIsInviteModalOpen}
+            onInvite={collectCounterpartyAccount}
+            counterpartyId={counterpartyId}
+            canManageCustomEmailDomains={canManageCustomEmailDomains}
+          />
+        ) : null}
+        {isConfirmDeleteOpen && (
+          <div>
+            <ConfirmModal
+              title="Delete Counterparty"
+              isOpen={isConfirmDeleteOpen}
+              setIsOpen={() => setIsConfirmDeleteOpen(false)}
+              confirmText="Delete Counterparty"
+              confirmType="delete"
+              onConfirm={() => {
+                setIsConfirmDeleteOpen(false);
+                onArchiveCounterparty();
+              }}
+            >
+              Are you sure you want to permanently delete this counterparty?
+              This cannot be undone. You will no longer be able to pay or charge
+              this counterparty. All existing payment history will remain.
+            </ConfirmModal>
+          </div>
+        )}
+        {content}
+      </PageHeader>
+    </>
+  );
+}
+
+const mapDispatchToProps = {
+  archiveCounterparty: archiveCounterpartyFunc,
+  collectCounterpartyAccount: collectCounterpartyAccountFunc,
+};
+
+export default connect<
+  Record<string, unknown>,
+  Record<string, unknown>,
+  RouterProps
+>(
+  null,
+  mapDispatchToProps,
+)(sectionWithNavigator(CounterpartyView, "details"));

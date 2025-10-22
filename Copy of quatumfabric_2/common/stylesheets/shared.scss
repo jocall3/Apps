@@ -1,0 +1,349 @@
+.list-group {
+  list-style-type: none;
+
+  .list-group-item {
+    border-radius: 0;
+    border: none;
+    height: 40px;
+    padding: 11px 0 11px 16px;
+
+    @apply text-gray-300;
+  }
+
+  .selected-group-item {
+    padding-left: 12px;
+
+    @apply border-l-4 border-green-400 bg-gray-25 text-black;
+  }
+
+  .list-group-item-placeholder {
+    cursor: pointer;
+  }
+
+  .list-group-sub-item {
+    display: block;
+    padding: 6px 0 6px 26px;
+    text-decoration: none;
+
+    @apply text-gray-300;
+
+    &:first-child {
+      padding-top: 12px;
+    }
+
+    &:hover {
+      cursor: pointer;
+
+      @apply text-gray-800;
+    }
+
+    &.list-group-sub-item-selected {
+      @apply text-gray-800;
+    }
+  }
+}
+
+.application-content {
+  @apply ml-0 mint-lg:ml-auto;
+}
+
+.rounded-container {
+  border-radius: 10px;
+  padding: 1rem;
+
+  @apply border-2 border-gray-50 shadow-sm shadow-gray-50;
+}
+
+.outer-mt-container {
+  .outer-container-headline {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+
+    h2 {
+      margin-bottom: 0;
+
+      .header-hint {
+        margin-top: 8px;
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 18px;
+
+        @apply text-gray-300;
+      }
+
+      .header-subtext {
+        margin-top: 12px;
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 18px;
+
+        @apply text-gray-800;
+      }
+    }
+
+    .btn-action {
+      margin-left: auto;
+    }
+  }
+}
+
+.mt-container {
+  @apply bg-gray-25;
+
+  .container-headline {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 4px;
+    margin-bottom: 34px;
+
+    h2 {
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 25px;
+
+      @apply text-gray-800;
+    }
+
+    .badge,
+    .btn-link {
+      margin-left: 16px;
+    }
+
+    .btn-link {
+      padding: 0;
+    }
+
+    .csv-download-link {
+      font-size: 0.75rem;
+      margin-left: auto;
+    }
+
+    .dropdown {
+      display: inline;
+    }
+
+    &.audit-record-csv {
+      margin-top: 0;
+      margin-bottom: 12px;
+      height: 0;
+
+      .csv-download-link {
+        position: relative;
+      }
+    }
+  }
+}
+
+.select-inline {
+  display: inline-block;
+
+  select {
+    background: none;
+    border: 0;
+    border-bottom: 1px solid black;
+    border-radius: 0;
+  }
+}
+
+.input-inline {
+  display: inline-block !important;
+
+  input {
+    border: 0;
+    border-bottom: 1px solid black;
+    border-radius: 0;
+  }
+}
+
+.input-highlighted {
+  position: relative;
+  display: inline-block;
+
+  input {
+    padding-bottom: 0.5rem !important;
+
+    @apply bg-gray-50;
+  }
+
+  &.required {
+    &::after {
+      content: "*";
+      position: absolute;
+      right: 0.1rem;
+      top: 0;
+
+      @apply text-red-400;
+    }
+  }
+}
+
+.select-highlighted {
+  @apply bg-gray-50;
+
+  &.required {
+    &::after {
+      content: "*";
+      display: inline;
+      position: absolute;
+      margin: 0 0 0 -0.5rem;
+
+      @apply text-red-400;
+    }
+  }
+}
+
+#mainActionsDropdown {
+  img {
+    width: 25px;
+    height: 25px;
+    display: block;
+  }
+}
+
+.tags-container {
+  .mt-tag {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 5px;
+    display: inline-block;
+    margin: 0 1rem 0 0;
+    max-width: 8rem;
+    padding: 0.5rem;
+    width: 8rem;
+
+    @apply border-3 border-black;
+
+    .tag-icon {
+      width: 1rem;
+    }
+  }
+}
+
+.header-with-edit {
+  h2 {
+    display: inline-block;
+  }
+
+  a {
+    margin-left: 0.5rem;
+  }
+}
+
+// HACK because I can't get the valid class to not be applied
+
+.form-group.form-group-valid {
+  @apply border-gray-200;
+
+  input.is-valid {
+    @apply border-gray-200;
+  }
+}
+
+input.parsley-error,
+select.parsley-error,
+textarea.parsley-error {
+  @apply border-red-400 text-red-400;
+}
+
+ul.csv-errors {
+  li {
+    @apply text-red-400;
+  }
+}
+
+.pagination-row {
+  @apply flex justify-center;
+
+  .entity-count-container {
+    @apply text-gray-300;
+
+    .entity-count {
+      @apply text-xs font-medium text-gray-800;
+    }
+  }
+
+  .pagination-nav {
+    margin-left: 12px;
+
+    .btn-nav {
+      border-radius: 4px;
+      height: 38px;
+      width: 38px;
+
+      @apply border border-gray-100 bg-gray-25;
+
+      &:first-child {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+
+      &:last-child {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+      }
+    }
+  }
+}
+
+.loading-container {
+  text-align: center;
+}
+
+.resource-link-section {
+  a {
+    display: block;
+  }
+}
+
+.split-container {
+  @apply flex flex-col justify-between mint-lg:flex-row;
+
+  .split-container-child {
+    flex-basis: 48%;
+  }
+}
+
+@media (max-width: 576px) {
+  .d-xs-none {
+    display: none !important;
+  }
+}
+
+.missing {
+  @apply text-gray-300;
+}
+
+.utc-date {
+  .time {
+    @apply text-gray-300;
+  }
+}
+
+.group-detail-form-section,
+.user-detail-form-section {
+  margin-bottom: 8px;
+}
+
+.notifications-section {
+  max-width: 350px;
+}
+
+.accounting-counterparties-container {
+  .btn-group.selectbar {
+    max-width: 400px;
+    margin-bottom: 24px;
+  }
+
+  .form-section.matching-tools {
+    margin-bottom: 32px;
+  }
+}
+
+.form-feedback-modal textarea.form-control {
+  height: 76px;
+}

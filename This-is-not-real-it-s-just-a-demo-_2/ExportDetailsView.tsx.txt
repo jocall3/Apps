@@ -1,0 +1,240 @@
+import React, { useEffect, useState } from "react";
+import { omit } from "lodash";
+import { stringify } from "qs";
+import { ApolloError } from "@apollo/client";
+import { useLocation, useParams } from "react-router";
+import {
+  Heading,
+  Layout,
+  LoadingLine,
+  SectionNavigator,
+} from "../../common/ui-components";
+import sectionWithNavigator from "./sectionWithNavigator";
+import DetailsTable from "../components/DetailsTable";
+import NotFound from "../../errors/components/NotFound";
+import {
+  ExportDetailsViewQuery,
+  useExportDetailsViewQuery,
+  useExportDetailsTableQuery,
+} from "../../generated/dashboard/graphqlSchema";
+import SearchContainer from "./SearchContainer";
+import { getSearchComponents } from "../../common/search_components/searchComponents";
+import { getLedgerAccountExportParams } from "../../common/search_components/ledgerAccountSearchComponents";
+import { getAuditTrailExportParams } from "../../common/search_components/auditTrailSearchComponents";
+import { QUERY_KEYS_TO_OMIT } from "../constants";
+import { EXPORT } from "../../generated/dashboard/types/resources";
+import { ExportCSVButton } from "../components/ExportDataButton";
+import AuditRecordsHome from "../components/AuditRecordsHome";
+import { fetchAPI } from "../../common/utilities/requestApi";
+
+function downloadExport(
+  exportObject: ExportDetailsViewQuery["export"],
+  pathname: string,
+) {
+  if (!exportObject?.downloadable) return;
+
+  void fetchAPI(pathname, "GET", undefined, undefined, "text/csv").then(
+    (response) => {
+      window.open(response.url);
+    },
+  );
+}
+
+interface HeaderProps {
+  loading?: boolean;
+  data?: ExportDetailsViewQuery;
+  error?: ApolloError;
+}
+
+function Header({ loading, data, error }: HeaderProps): JSX.Element {
+  const { pathname } = useLocation();
+
+  const exportObject = data?.export;
+
+  if (loading || error || !exportObject) {
+    return (
+      <div className="h-8 w-96 pt-3">
+        <LoadingLine />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex justify-between pt-3">
+      <Heading size="xl" level="h2">
+        {`${exportObject.prettyExportableType} Export`}
+      </Heading>
+      {exportObject.downloadable && (
+        <ExportCSVButton
+          onClick={() => downloadExport(exportObject, pathname)}
+        />
+      )}
+    </div>
+  );
+}
+
+interface TabsProps {
+  loading: boolean;
+  currentSection: string;
+  setCurrentSection: (section: string) => void;
+  data?: ExportDetailsViewQuery;
+  error?: ApolloError;
+}
+
+function Tabs({
+  loading,
+  currentSection,
+  setCurrentSection,
+  data,
+  error,
+}: TabsProps) {
+  if (loading || error) {
+    return null;
+  }
+
+  const exportObject = data?.export;
+  const sections: Record<string, string> = {};
+
+  if (!exportObject) return null;
+
+  if (exportObject.isCollection) {
+    sections.filters = "Filters";
+  }
+  sections.auditTrail = "Audit Trail";
+
+  function getSearchComponentParams(): Record<string, unknown> {
+    if (!data || !exportObject) return {};
+
+    switch (exportObject.exportableType) {
+      case "audit_record":
+        return getAuditTrailExportParams(data);
+      case "ledger_account":
+        return getLedgerAccountExportParams(data);
+      default:
+        return {};
+    }
+  }
+
+  function renderTabs() {
+    if (!exportObject) return null;
+
+    const filters = exportObject.filters
+      ? (JSON.parse(exportObject.filters) as Record<string, unknown>)
+      : {};
+
+    const searchComponents = getSearchComponents(
+      exportObject.exportableType,
+      getSearchComponentParams(),
+      true,
+      !!exportObject.report,
+    );
+
+    switch (currentSection) {
+      case "filters":
+        return (
+          <SearchContainer
+            defaultSearchComponents={searchComponents.defaultComponents}
+            additionalSearchComponents={searchComponents.additionalComponents}
+            query={filters}
+            updateQuery={() => undefined}
+            alwaysVisible
+            horizontalDefaultSearchComponents
+          />
+        );
+      case "auditTrail":
+        return (
+          <AuditRecordsHome
+            queryArgs={{
+              entityId: exportObject.id,
+              entityType: "Exporting::Export",
+            }}
+            hideHeadline
+            hideLinks
+          />
+        );
+      default:
+        return null;
+    }
+  }
+
+  return (
+    <div>
+      <SectionNavigator
+        sections={sections}
+        currentSection={currentSection}
+        onClick={setCurrentSection}
+      />
+      {renderTabs()}
+    </div>
+  );
+}
+
+function ExportDetailsView() {
+  const { pathname } = useLocation();
+
+  const { id: exportId } = useParams<{ id: string }>();
+
+  const [currentSection, setCurrentSection] = useState("");
+
+  const { loading, data, error } = useExportDetailsViewQuery({
+    variables: { id: exportId },
+  });
+
+  useEffect(() => {
+    const isCollection = data?.export?.isCollection;
+    if (isCollection === true) {
+      setCurrentSection("filters");
+    } else if (isCollection === false) {
+      setCurrentSection("auditTrail");
+    }
+  }, [data?.export?.isCollection]);
+
+  if (!loading && !data) {
+    return (
+      <NotFound
+        message="Unable to find the export."
+        subtext="We can't find the page you are looking for."
+      />
+    );
+  }
+
+  if (data?.export) {
+    const filters = data.export.filters
+      ? (JSON.parse(data.export.filters) as Record<string, unknown>)
+      : {};
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("download")) {
+      downloadExport(data.export, pathname);
+    }
+
+    const sanitizedFilters = omit(filters, QUERY_KEYS_TO_OMIT);
+    window.history.replaceState(null, "", `?${stringify(sanitizedFilters)}`);
+  }
+
+  return (
+    <div className="p-6">
+      <Layout
+        heading={<Header loading={loading} data={data} error={error} />}
+        primaryContent={
+          <DetailsTable
+            graphqlQuery={useExportDetailsTableQuery}
+            id={exportId}
+            resource={EXPORT}
+          />
+        }
+        secondaryContent={
+          <Tabs
+            loading={loading}
+            data={data}
+            error={error}
+            currentSection={currentSection}
+            setCurrentSection={setCurrentSection}
+          />
+        }
+        ratio="1/3"
+      />
+    </div>
+  );
+}
+
+export default sectionWithNavigator(ExportDetailsView, "details");

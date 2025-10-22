@@ -1,0 +1,5 @@
+{
+  "name": "Mermaid Diagram Visualizer",
+  "description": "An interactive web application to visualize and explore complex systems and workflows depicted in Mermaid diagrams. Users can select from a list of predefined diagrams to view them in detail.",
+  "requestFramePermissions": []
+}

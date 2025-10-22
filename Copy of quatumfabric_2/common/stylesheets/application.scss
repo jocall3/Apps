@@ -1,0 +1,34 @@
+// tailwind required imports
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+
+// global overrides
+@import "globals";
+
+// font declarations
+@import "fonts/inter.css";
+@import "fonts/jetbrains-mono.css";
+
+// other
+@import "auth";
+@import "buttons";
+@import "dashboards";
+@import "documents";
+@import "forms";
+@import "public";
+@import "search";
+@import "settings";
+@import "shared";
+@import "tables";
+@import "webhooks";
+@import "select";
+
+// library overrides
+@import "library-overrides/antd-select.css";
+@import "library-overrides/antd-drawer.css";
+@import "library-overrides/antd-table.css";
+@import "library-overrides/highlight-js.css";
+@import "library-overrides/react-json-view.css";
+@import "library-overrides/recharts.css";
+@import "library-overrides/flatfile-modal.css";

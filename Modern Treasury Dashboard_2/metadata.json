@@ -1,0 +1,5 @@
+{
+  "name": "Modern Treasury Dashboard",
+  "description": "A sleek and intuitive dashboard to interact with the Modern Treasury API. View, create, and manage ledger accounts with ease.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,48 @@
+import React, { useState } from "react";
+import { connect } from "react-redux";
+import { reduxForm } from "redux-form";
+import CounterpartyForm from "../components/CounterpartyForm";
+import { submitCounterparty } from "../actions";
+import { useUpsertCounterpartyMutation } from "../../generated/dashboard/graphqlSchema";
+import { CreateResourceHeadline } from "../constants/index";
+import { useDispatchContext } from "../MessageProvider";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+function CounterpartyFormContainer({
+  submitCounterparty: submitCounterpartyFunc,
+}) {
+  const { dispatchError } = useDispatchContext();
+  const [upsertCounterparty] = useUpsertCounterpartyMutation();
+  const [pendingDocuments, setPendingDocuments] = useState({});
+  return (
+    <PageHeader
+      crumbs={[
+        {
+          name: "Counterparties",
+          path: "/counterparties",
+        },
+        {
+          name: "New Counterparty",
+        },
+      ]}
+      title={CreateResourceHeadline.Counterparties}
+    >
+      <CounterpartyForm
+        onSubmit={(values) =>
+          submitCounterpartyFunc(
+            values,
+            upsertCounterparty,
+            null,
+            pendingDocuments,
+            dispatchError,
+          )
+        }
+        onPendingDocumentChange={setPendingDocuments}
+      />
+    </PageHeader>
+  );
+}
+
+export default reduxForm({ form: "counterparty" })(
+  connect(null, { submitCounterparty })(CounterpartyFormContainer),
+);

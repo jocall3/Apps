@@ -1,0 +1,59 @@
+html#modern-treasury-application {
+  @apply bg-gray-25;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  // See https://rsms.me/inter/
+  // This includes "Upper-case i with serif", "Capital G with spur", "Square punctuation", and "Square quotes"
+  font-feature-settings: "cv08", "cv10", "ss07", "ss08";
+
+  @apply text-gray-800;
+}
+a {
+  @apply text-blue-500 transition-none;
+}
+code {
+  @apply text-gray-800;
+}
+
+/*
+ * Tailwind sets the display of certain elements to "block" in order to fix common issues
+ * https://github.com/tailwindlabs/tailwindcss/blob/ea3bd209141ace8f57f38d3702e5177a9492f55e/src/plugins/css/preflight.css
+ *
+ * Since we implemented tailwind late, our implementation of svg assumes the default display of "inline" and the tailwind
+ * fix breaks our UI.
+**/
+@layer base {
+  svg {
+    display: initial !important;
+  }
+}
+
+/*
+ * use "scrollbar" to apply a thin scrollbar, suitable for small scrolling elements
+ * Taken from: https://github.com/tailwindlabs/tailwindcss/discussions/1640#discussioncomment-233067
+**/
+.thin-scrollbar {
+  scrollbar-color: #3f4344;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    @apply w-1;
+  }
+
+  &::-webkit-scrollbar-track {
+    @apply bg-gray-700;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    @apply bg-gray-500;
+  }
+}
+
+.no-scrollbar {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

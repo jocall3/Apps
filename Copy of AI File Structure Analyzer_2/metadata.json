@@ -1,0 +1,5 @@
+{
+  "name": "AI File Structure Analyzer",
+  "description": "An application that uses AI to analyze the structure of any text-based file (code, JSON, etc.), visualizes its components as a tree, and allows you to save the analysis.",
+  "requestFramePermissions": []
+}

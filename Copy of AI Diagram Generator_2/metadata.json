@@ -1,0 +1,6 @@
+{
+  "name": "AI Diagram Generator",
+  "description": "An interactive web application that uses a conversational AI to generate and visualize Mermaid.js diagrams in real-time.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

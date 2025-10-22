@@ -1,0 +1,119 @@
+import React from "react";
+import { cn } from "~/common/utilities/cn";
+import {
+  useLedgerAccountsSelectLazyQuery,
+  useLedgerAccountViewQuery,
+} from "../../generated/dashboard/graphqlSchema";
+import type {
+  SelectValue,
+  SelectAction,
+  AdditionalProps,
+} from "~/common/ui-components";
+import {
+  FieldGroup,
+  Label,
+  AsyncSelectField,
+} from "../../common/ui-components";
+import useErrorBanner from "~/common/utilities/useErrorBanner";
+
+const PAGE_SIZE = 25;
+const LOADING_FAILED_ERROR_MSG = "Error loading ledger account data.";
+
+interface LedgerAccountSelectProps extends UIContainerProps {
+  /** The id of the ledger whose accounts we load here as options. */
+  ledgerId: string;
+  /** Callback function that executes when the user selects a ledger account. */
+  onAccountSelect: (fieldValue: SelectValue, action: SelectAction) => void;
+  /** Text that appears above the select field. Can be an empty string. */
+  label: string;
+  /** Optional style prop to add custom styling if desired. */
+  classes?: string;
+  /** If the user has already selected a ledger account, the id of that account. */
+  selectedLedgerAccountId?: string;
+}
+
+export default function LedgerAccountSelect({
+  ledgerId,
+  onAccountSelect,
+  label,
+  classes,
+  selectedLedgerAccountId,
+}: LedgerAccountSelectProps) {
+  const flashError = useErrorBanner();
+  const [asyncGetLedgerAccounts] = useLedgerAccountsSelectLazyQuery();
+
+  const { data: selectedLedgerAccountData } = useLedgerAccountViewQuery({
+    variables: { id: selectedLedgerAccountId || "" },
+  });
+
+  let selectedOption: SelectValue | undefined;
+
+  if (
+    selectedLedgerAccountId &&
+    selectedLedgerAccountData?.ledgerAccount?.name
+  ) {
+    selectedOption = {
+      label: selectedLedgerAccountData?.ledgerAccount?.name,
+      value: selectedLedgerAccountId,
+    };
+  }
+
+  const loadOptions = async (
+    inputValue: string,
+    _loadedOptions: SelectValue[],
+    additionalProps: AdditionalProps,
+  ) =>
+    new Promise((resolve, reject) => {
+      asyncGetLedgerAccounts({
+        variables: {
+          ledgerId,
+          first: PAGE_SIZE,
+          name: inputValue,
+          after: additionalProps?.afterCursor,
+        },
+      })
+        .then(({ data }) => {
+          if (!data) {
+            flashError(LOADING_FAILED_ERROR_MSG);
+            reject();
+          } else {
+            const {
+              ledgerAccounts: { edges, pageInfo },
+            } = data;
+
+            const ledgerAccountsOptions = edges.map(({ node }) => ({
+              label: node.name,
+              value: node.id,
+            }));
+
+            const { hasNextPage, endCursor } = pageInfo;
+            resolve({
+              options: ledgerAccountsOptions,
+              hasMore: hasNextPage,
+              additional: {
+                afterCursor: endCursor ?? null,
+              },
+            });
+          }
+        })
+        .catch((e) => {
+          flashError(LOADING_FAILED_ERROR_MSG);
+          reject(e);
+        });
+    });
+  return (
+    <div className={cn("form-group account-select w-80 min-w-36", classes)}>
+      <FieldGroup>
+        <Label>{label}</Label>
+        <AsyncSelectField
+          loadOptions={loadOptions}
+          handleChange={onAccountSelect}
+          name="ledger-account-select"
+          placeholder="Select Account"
+          isClearable
+          selectValue={selectedOption}
+        />
+      </FieldGroup>
+    </div>
+  );
+}

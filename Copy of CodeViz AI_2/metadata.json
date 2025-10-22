@@ -1,0 +1,5 @@
+{
+  "name": "CodeViz AI",
+  "description": "An intelligent code editor that visualizes your project files as an interactive node graph. Upload your files to see them mapped out, and use AI to analyze code, understand dependencies, and gain insights into your project's architecture.",
+  "requestFramePermissions": []
+}

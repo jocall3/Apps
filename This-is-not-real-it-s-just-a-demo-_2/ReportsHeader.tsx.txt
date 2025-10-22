@@ -1,0 +1,210 @@
+import React from "react";
+import {
+  ActionItem,
+  Button,
+  ButtonClickEventTypes,
+  HorizontalRule,
+  Icon,
+  Popover,
+  PopoverPanel,
+  PopoverTrigger,
+} from "../../common/ui-components";
+import {
+  ReportTypeEnum,
+  useReportHeaderQuery,
+} from "../../generated/dashboard/graphqlSchema";
+import { ExportCSVButton } from "../components/ExportDataButton";
+import { formatReportType } from "./ReportsHome";
+
+interface NewReportHeaderProps {
+  reportType: ReportTypeEnum;
+  openSaveReportModal: () => void;
+}
+
+function NewReportHeader({
+  reportType,
+  openSaveReportModal,
+}: NewReportHeaderProps) {
+  return (
+    <div className="-mx-10 flex justify-between self-center px-10">
+      <div className="flex">
+        <p className="text-black-600 text-lg">New Report</p>
+        <div className="mt-1 flex self-center">
+          <Icon
+            iconName="forward_slash"
+            size="l"
+            color="currentColor"
+            className="text-gray-400"
+          />
+        </div>
+        <span className="max-w-xs overflow-hidden overflow-ellipsis whitespace-nowrap text-lg font-medium mint-lg:max-w-md">
+          {formatReportType(reportType)}
+        </span>
+      </div>
+      <div className="flex pl-6">
+        <Button
+          id="save-report"
+          buttonType="primary"
+          onClick={openSaveReportModal}
+        >
+          <Icon iconName="add" color="white" />
+          <span>Save</span>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface ReportsHeaderProps {
+  reportId?: string;
+  reportName?: string;
+  reportType: ReportTypeEnum;
+  isNewReport: boolean;
+  canRead: boolean;
+  canEdit: boolean;
+  canInvite: boolean;
+  disableUpdate: boolean;
+  currentTab: string;
+  isEditing: boolean;
+  disableExportButton: boolean;
+  setEditingReport: (editing: boolean) => void;
+  openSaveReportModal: () => void;
+  openShareReportModal: () => void;
+  openScheduleReportModal: () => void;
+  openDeleteReportModal: () => void;
+  duplicateReport: (event: ButtonClickEventTypes) => void;
+  exportReport: () => void;
+}
+
+function ReportsHeader({
+  reportId,
+  reportName,
+  reportType,
+  isNewReport,
+  canRead,
+  canEdit,
+  canInvite,
+  isEditing,
+  disableUpdate,
+  currentTab,
+  disableExportButton,
+  setEditingReport,
+  openSaveReportModal,
+  openShareReportModal,
+  openScheduleReportModal,
+  openDeleteReportModal,
+  duplicateReport,
+  exportReport,
+}: ReportsHeaderProps) {
+  const { data } = useReportHeaderQuery({
+    variables: { reportId: reportId || "" },
+    skip: !reportId,
+  });
+
+  if (isNewReport || !reportId) {
+    return (
+      <NewReportHeader
+        reportType={reportType}
+        openSaveReportModal={openSaveReportModal}
+      />
+    );
+  }
+
+  return (
+    <div className="-mx-10 flex justify-between self-center px-10">
+      <div className="flex">
+        <a
+          className="text-black-600 text-lg no-underline"
+          href="/reporting/reports/"
+        >
+          Reports
+        </a>
+        <div className="mt-1 flex self-center">
+          <Icon
+            iconName="forward_slash"
+            size="l"
+            color="currentColor"
+            className="text-gray-400"
+          />
+        </div>
+        <span className="max-w-xs overflow-hidden overflow-ellipsis whitespace-nowrap text-lg font-medium mint-lg:max-w-md">
+          {reportName}
+        </span>
+      </div>
+      <div className="flex gap-2">
+        {isEditing ? (
+          <>
+            <Button
+              id="edit-report"
+              buttonType="primary"
+              onClick={openSaveReportModal}
+            >
+              Save
+            </Button>
+            <Button
+              id="cancel-edit-report"
+              buttonType="destructive"
+              onClick={(): void => setEditingReport(false)}
+            >
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <>
+            {canRead && (
+              <ExportCSVButton
+                disabled={disableExportButton}
+                onClick={exportReport}
+                label="Export CSV"
+              />
+            )}
+            <div className="self-center" id="three_dots">
+              <Popover>
+                <PopoverTrigger disabled={disableUpdate}>
+                  <Icon iconName="more_horizontal" />
+                </PopoverTrigger>
+                <PopoverPanel
+                  className="reports-button-panel"
+                  anchorOrigin={{ horizontal: "right" }}
+                >
+                  {canEdit && (
+                    <ActionItem onClick={openScheduleReportModal}>
+                      {data?.report?.schedule?.id
+                        ? "Edit Schedule"
+                        : "Add Schedule"}
+                    </ActionItem>
+                  )}
+                  {canInvite && canEdit && (
+                    <ActionItem onClick={openShareReportModal}>
+                      Manage Access
+                    </ActionItem>
+                  )}
+                  {canEdit && <HorizontalRule className="mx-4 my-2" />}
+                  {currentTab === "report" && canEdit && (
+                    <ActionItem onClick={() => setEditingReport(true)}>
+                      Edit
+                    </ActionItem>
+                  )}
+                  <ActionItem
+                    onClick={(event: ButtonClickEventTypes) =>
+                      duplicateReport(event)
+                    }
+                  >
+                    Duplicate
+                  </ActionItem>
+                  {canEdit && (
+                    <ActionItem onClick={openDeleteReportModal} type="danger">
+                      Delete
+                    </ActionItem>
+                  )}
+                </PopoverPanel>
+              </Popover>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default ReportsHeader;

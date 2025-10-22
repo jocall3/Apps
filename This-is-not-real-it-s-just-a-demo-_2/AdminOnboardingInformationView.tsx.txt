@@ -1,0 +1,60 @@
+import React from "react";
+import {
+  MTContainer,
+  KeyValueTableSkeletonLoader,
+  KeyValueTable,
+  Heading,
+} from "../../common/ui-components";
+import { useAdminOrganizationOnboardingInformationQuery } from "../../generated/dashboard/graphqlSchema";
+
+const ONBOARDING_INFORMATION_DATA_MAPPING = {
+  id: "ID",
+  creationSource: "Creation Source",
+  live: "Live Status",
+  onboardingData: "Onboarding Data",
+};
+
+interface AdminOnboardingInforationViewProps {
+  organizationId: string;
+}
+
+function AdminOnboardingInformationView({
+  organizationId,
+}: AdminOnboardingInforationViewProps) {
+  const { data } = useAdminOrganizationOnboardingInformationQuery({
+    variables: {
+      organizationId,
+    },
+  });
+
+  if (data) {
+    const { id, live, onboardingData, creationSource } =
+      data.adminOrganizationOnboardingInformation;
+    const onboardingInformation = {
+      id,
+      live: live.toString(),
+      creationSource,
+      onboardingData,
+    };
+
+    return (
+      <MTContainer>
+        <Heading level="h3" className="mb-4 border-b border-gray-100 pb-4">
+          Onboarding Information
+        </Heading>
+        <KeyValueTable
+          data={onboardingInformation}
+          dataMapping={ONBOARDING_INFORMATION_DATA_MAPPING}
+        />
+      </MTContainer>
+    );
+  }
+
+  return (
+    <KeyValueTableSkeletonLoader
+      dataMapping={ONBOARDING_INFORMATION_DATA_MAPPING}
+    />
+  );
+}
+
+export default AdminOnboardingInformationView;

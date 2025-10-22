@@ -1,0 +1,6 @@
+{
+  "name": "React Google OAuth Demo",
+  "description": "A clean and modern React application that demonstrates how to authenticate users with their Google account using the Google Identity Services library. It showcases a secure login flow and displays user profile information upon successful authentication.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Markdownrenderer",
+  "description": "A markdown renderer",
+  "requestFramePermissions": []
+}

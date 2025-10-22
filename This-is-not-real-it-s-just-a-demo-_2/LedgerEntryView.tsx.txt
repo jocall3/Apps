@@ -1,0 +1,44 @@
+import React from "react";
+import LedgersHeader from "../components/LedgersHeader";
+import DetailsTable from "../components/DetailsTable";
+import {
+  useLedgerEntryViewQuery,
+  useLedgerEntryDetailsTableQuery,
+} from "../../generated/dashboard/graphqlSchema";
+import { LEDGER_ENTRY } from "../../generated/dashboard/types/resources";
+
+interface LedgerEntryViewProps {
+  match: {
+    params: {
+      ledgerEntryId: string;
+    };
+  };
+}
+
+function LedgerEntryView({
+  match: {
+    params: { ledgerEntryId },
+  },
+}: LedgerEntryViewProps) {
+  const { data } = useLedgerEntryViewQuery({
+    variables: { id: ledgerEntryId },
+  });
+  const ledgerEntry = data?.ledgerEntry;
+  return (
+    <div className="p-6">
+      <LedgersHeader
+        ledger={ledgerEntry?.ledgerAccount?.ledger}
+        entityId={ledgerEntryId}
+        entityType="LedgerEntry"
+        discarded={ledgerEntry?.discarded}
+      />
+      <DetailsTable
+        graphqlQuery={useLedgerEntryDetailsTableQuery}
+        id={ledgerEntryId}
+        resource={LEDGER_ENTRY}
+      />
+    </div>
+  );
+}
+
+export default LedgerEntryView;

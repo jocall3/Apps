@@ -1,0 +1,9 @@
+{
+  "name": "DevCore 100 Features",
+  "description": "A developer toolkit showcasing 100 features, including an AI code explainer powered by Gemini.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "prompt": ""
+}

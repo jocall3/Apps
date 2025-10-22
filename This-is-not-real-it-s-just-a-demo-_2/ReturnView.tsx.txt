@@ -1,0 +1,149 @@
+import React from "react";
+import {
+  Badge,
+  BadgeType,
+  Layout,
+  SectionNavigator,
+  PageHeader,
+} from "../../common/ui-components";
+import AuditRecordsHome from "../components/AuditRecordsHome";
+import {
+  Return__ReturnableTypeEnum,
+  ReturnsForAssociatedEntityDocument,
+  useReturnDetailsTableQuery,
+  useReturnViewQuery,
+  Return__StatusEnum,
+} from "../../generated/dashboard/graphqlSchema";
+import DetailsTable from "../components/DetailsTable";
+import { RETURN } from "../../generated/dashboard/types/resources";
+import NotFound from "../../errors/components/NotFound";
+import sectionWithNavigator from "./sectionWithNavigator";
+import EntityEventTableView from "../components/EntityEventTableView";
+import ListView from "../components/ListView";
+import InternalTool from "../components/InternalTool";
+import ReturnInternalToolsView from "./ReturnInternalToolsView";
+
+function statusBadge(status: Return__StatusEnum) {
+  let badgeType: BadgeType;
+  if (
+    [
+      Return__StatusEnum.Completed,
+      Return__StatusEnum.Sent,
+      Return__StatusEnum.Processing,
+      Return__StatusEnum.Pending,
+    ].includes(status)
+  ) {
+    badgeType = BadgeType.Success;
+  } else {
+    badgeType = BadgeType.Critical;
+  }
+
+  return <Badge text={status} type={badgeType} />;
+}
+
+interface ReturnViewProps {
+  currentSection: string;
+  setCurrentSection: (section: string) => void;
+  match: { params: { return_id: string } };
+}
+
+function ReturnView({
+  currentSection,
+  setCurrentSection,
+  match: {
+    params: { return_id: returnId },
+  },
+}: ReturnViewProps) {
+  const { loading, data } = useReturnViewQuery({
+    variables: { id: returnId },
+  });
+  const returnData = data?.return;
+  const canReadEvents = data?.abilities?.Event?.canRead;
+  const canEditOrganizations = data?.abilities?.Organization?.canEdit;
+
+  const sections = {
+    returns: "Returns",
+    ...(canReadEvents ? { events: "Events" } : {}),
+    ...(canEditOrganizations ? { auditTrail: "Audit Trail" } : {}),
+  };
+
+  if (!loading && !returnData) {
+    return (
+      <NotFound
+        message="Unable to find the return."
+        subtext="We can't find the page you are looking for."
+      />
+    );
+  }
+
+  let content;
+  switch (currentSection) {
+    case "events":
+      content = <EntityEventTableView entityId={returnId} resource="return" />;
+      break;
+    case "auditTrail":
+      content = (
+        <AuditRecordsHome
+          queryArgs={{ entityId: returnId, entityType: "Return" }}
+          hideHeadline
+        />
+      );
+      break;
+    case "returns":
+      content = (
+        <ListView
+          graphqlDocument={ReturnsForAssociatedEntityDocument}
+          resource={RETURN}
+          constantQueryVariables={{
+            returnableId: returnId,
+            returnableType: Return__ReturnableTypeEnum.Return,
+          }}
+          enableExportData
+          scrollX
+        />
+      );
+      break;
+    default:
+      content = null;
+  }
+
+  return (
+    <>
+      {!loading && returnData && (
+        <InternalTool>
+          <ReturnInternalToolsView
+            id={returnId}
+            paymentType={returnData.type}
+          />
+        </InternalTool>
+      )}
+      <PageHeader
+        title={returnData ? `${returnData?.amount} Return` : ""}
+        left={returnData && statusBadge(returnData.status)}
+        loading={loading}
+      >
+        <Layout
+          primaryContent={
+            <DetailsTable
+              resource={RETURN}
+              graphqlQuery={useReturnDetailsTableQuery}
+              id={returnId}
+            />
+          }
+          secondaryContent={
+            <div>
+              <SectionNavigator
+                sections={sections}
+                currentSection={currentSection}
+                onClick={(section) => setCurrentSection(section)}
+              />
+              {content}
+            </div>
+          }
+        />
+      </PageHeader>
+    </>
+  );
+}
+
+export default sectionWithNavigator(ReturnView, "returns");

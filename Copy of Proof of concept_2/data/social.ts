@@ -1,0 +1,25 @@
+import type { User, Post, Business, Comment } from '../types';
+
+export const MOCK_USERS: User[] = [
+    { id: 'user_0', display_name: 'The Visionary', handle: '@visionary', profilePictureUrl: '/avatars/p1.webp', role: 'Admin', bio: 'Building the future of finance, one line of code at a time.', profile: { interests: ['AI', 'DeFi', 'Simulations'], skills: ['TypeScript', 'System Design'] }, wallet: { balance: 1000000, currency: 'USD' }, businesses: ['b_1'], memberships: [], followers: ['user_1', 'user_2', 'user_3', 'user_4'], following: ['user_1', 'user_2', 'user_3', 'user_4'], state: { mood: 'excited', activity: 'Deploying new features', last_active_tick: 100 }, netWorth: 125000000 },
+    { id: 'user_1', display_name: 'Jia Li', handle: '@jiali', profilePictureUrl: '/avatars/p2.webp', role: 'Founder', bio: 'Founder of Innovate Inc. Passionate about sustainable tech.', profile: { interests: ['ESG', 'Startups'], skills: ['Marketing', 'Fundraising'] }, wallet: { balance: 250000, currency: 'USD' }, businesses: ['b_2'], memberships: [], followers: ['user_0'], following: ['user_0'], state: { mood: 'happy', activity: 'Pitching to investors', last_active_tick: 98 }, netWorth: 15000000 },
+    { id: 'user_2', display_name: 'David Chen', handle: '@davidchen', profilePictureUrl: '/avatars/p3.webp', role: 'Investor', bio: 'Early-stage investor in disruptive technologies. Looking for the next big thing.', profile: { interests: ['VC', 'Fintech'], skills: ['Valuation', 'Deal Sourcing'] }, wallet: { balance: 5000000, currency: 'USD' }, businesses: [], memberships: [], followers: ['user_0'], following: ['user_0', 'user_1'], state: { mood: 'neutral', activity: 'Reviewing pitch decks', last_active_tick: 95 }, netWorth: 75000000 },
+    { id: 'user_3', display_name: 'Emily Rodriguez', handle: '@emilyr', profilePictureUrl: '/avatars/p4.webp', role: 'Manager', bio: 'Product Manager at a major tech firm. Believer in user-centric design.', profile: { interests: ['UX', 'Product Management'], skills: ['Roadmapping', 'Agile'] }, wallet: { balance: 150000, currency: 'USD' }, businesses: [], memberships: [], followers: [], following: ['user_0'], state: { mood: 'stressed', activity: 'Prepping for launch', last_active_tick: 99 }, netWorth: 1200000 },
+    { id: 'user_4', display_name: 'Kenji Tanaka', handle: '@kenji', profilePictureUrl: '/avatars/p5.webp', role: 'CEO', bio: 'CEO of a publicly traded hardware company. Scaling businesses is my specialty.', profile: { interests: ['Hardware', 'Supply Chain'], skills: ['Operations', 'Leadership'] }, wallet: { balance: 10000000, currency: 'USD' }, businesses: [], memberships: [], followers: [], following: ['user_0'], state: { mood: 'neutral', activity: 'Board meeting', last_active_tick: 80 }, netWorth: 250000000 },
+];
+
+const MOCK_COMMENTS: Comment[] = [
+    { id: 'c1', userId: 'user_2', userName: 'David Chen', userProfilePic: '/avatars/p3.webp', text: 'Great point. The market is definitely ready for this.', timestamp: '1h ago' },
+    { id: 'c2', userId: 'user_0', userName: 'The Visionary', userProfilePic: '/avatars/p1.webp', text: 'Thanks David! Let\'s connect next week.', timestamp: '30m ago' },
+];
+
+export const MOCK_POSTS: Post[] = [
+    { id: 'post_1', author_id: 'user_1', userName: 'Jia Li', userProfilePic: '/avatars/p2.webp', created_tick: 95, content: { text: 'Excited to announce our new ESG-focused investment round! We are changing the world for the better.' }, type: 'text', tags: ['esg', 'funding'], metrics: { likes: 150, comments: 2, shares: 25, reach: 5000 }, visibility: 'public', likedByUser: true, comments: MOCK_COMMENTS },
+    { id: 'post_2', author_id: 'user_0', userName: 'The Visionary', userProfilePic: '/avatars/p1.webp', created_tick: 80, content: { text: 'The new simulation engine is showing some fascinating emergent behavior in the ecosystem economy. The GDP growth is exceeding our projections.' }, type: 'text', tags: ['simulation', 'ai'], metrics: { likes: 200, comments: 0, shares: 40, reach: 8000 }, visibility: 'public', likedByUser: false, comments: [] },
+    { id: 'post_3', author_id: 'user_2', userName: 'David Chen', userProfilePic: '/avatars/p3.webp', created_tick: 75, content: { text: 'Just reviewed a compelling pitch through the Quantum Weaver program. The quality of founders in this ecosystem is top-notch.' }, type: 'text', tags: ['vc', 'startups'], metrics: { likes: 95, comments: 0, shares: 15, reach: 3500 }, visibility: 'public', likedByUser: false, comments: [] },
+];
+
+export const MOCK_BUSINESSES: Business[] = [
+    { id: 'b_1', owner_id: 'user_0', name: 'Demo Bank', type: 'platform', monthly_revenue: 1000000, expenses: 400000, employees: [], status: 'active', marketing_factor: 0.9, businessPlan: '', valuation: 1000000000, cashBalance: 50000000, hqLocation: 'The Cloud' },
+    { id: 'b_2', owner_id: 'user_1', name: 'Innovate Inc.', type: 'service', monthly_revenue: 50000, expenses: 20000, employees: [], status: 'active', marketing_factor: 0.6, businessPlan: '', valuation: 5000000, cashBalance: 250000, hqLocation: 'Palo Alto' },
+];

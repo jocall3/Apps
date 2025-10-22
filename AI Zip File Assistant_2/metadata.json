@@ -1,0 +1,5 @@
+{
+  "name": "AI Zip File Assistant",
+  "description": "Upload a zip file, and let an AI analyze, modify, create, or delete files within it. Chat with the AI to perform complex operations on the file system, then download your changes as a new zip file.",
+  "requestFramePermissions": []
+}

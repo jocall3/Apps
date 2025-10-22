@@ -1,0 +1,5 @@
+{
+  "name": "Frontiers of Adversarial AI",
+  "description": "An interactive web application that simulates a high-level interview between two leading AI models, GPT and Gemini, to explore truth, falsity, and opinion through multi-perspective reasoning. Users can input a claim and watch the AIs debate and analyze it based on the principles of the scientific method.",
+  "requestFramePermissions": []
+}

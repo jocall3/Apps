@@ -1,0 +1,84 @@
+import React from "react";
+import {
+  getPartnerSearchComponents,
+  PartnerQueryFilter,
+} from "../../common/search_components/partnerSearchComponents";
+import {
+  ButtonClickEventTypes,
+  CreateEntityButton,
+} from "../../common/ui-components";
+import { useOnboardingPartnersHomeQuery } from "../../generated/dashboard/graphqlSchema";
+import { PARTNER } from "../../generated/dashboard/types/resources";
+
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import { handleLinkClick } from "../../common/utilities/handleLinkClick";
+
+const MAPPING = {
+  name: "Name",
+  partnerKey: "Partner Key",
+  relationshipManagerName: "Relationship Manager Name",
+  relationshipManagerEmail: "Relationship Manager Email",
+  website: "Website",
+  createdAt: "Created At",
+  updatedAt: "Updated At",
+  hidden: "Hidden?",
+  rapidUnderwriter: "Rapid Underwriter",
+};
+
+function PartnersHome() {
+  const { loading, data, error, refetch } = useOnboardingPartnersHomeQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+    },
+  });
+
+  const partners =
+    loading || !data || error
+      ? []
+      : data.onboardingPartners.edges.map(({ node }) => ({
+          ...node,
+          hidden: node.hidden ? "Yes" : "No",
+          rapidUnderwriter: node.rapidUnderwriter ? "Yes" : "No",
+        }));
+
+  const newPartnerButton = (
+    <CreateEntityButton
+      entityToCreate="Partner"
+      onClick={(event: ButtonClickEventTypes) => {
+        handleLinkClick("/admin/partner_tools/partners/new", event);
+      }}
+    />
+  );
+  const handleRefetch = async (options: {
+    cursorPaginationParams: CursorPaginationInput;
+    query: PartnerQueryFilter;
+  }) => {
+    const { cursorPaginationParams, query } = options;
+    await refetch({
+      name: query.name,
+      ...cursorPaginationParams,
+    });
+  };
+
+  const searchComponents = getPartnerSearchComponents();
+
+  return (
+    <EntityTableView
+      data={partners}
+      title="Partners"
+      dataMapping={MAPPING}
+      loading={loading}
+      newEntityButton={newPartnerButton}
+      defaultSearchComponents={searchComponents.defaultComponents}
+      onQueryArgChange={handleRefetch}
+      cursorPagination={data?.onboardingPartners?.pageInfo}
+      resource={PARTNER}
+    />
+  );
+}
+
+export default PartnersHome;

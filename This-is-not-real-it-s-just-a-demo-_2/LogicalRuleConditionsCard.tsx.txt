@@ -1,0 +1,133 @@
+import { startCase } from "lodash";
+import React from "react";
+import ReactJson from "react-json-view";
+import { Chip } from "~/common/ui-components";
+import ToggleView from "~/common/ui-components/ToggleView/ToggleView";
+import {
+  ReconciliationRuleFilter,
+  ReconciliationRuleFilterValue,
+  TransactionCategorizationRuleCondition,
+  TransactionCategorizationRuleConditionValue,
+} from "~/generated/dashboard/graphqlSchema";
+
+interface LogicalRuleConditionsCardProps {
+  conditions: ReconciliationRuleFilter | TransactionCategorizationRuleCondition;
+  conditionsJson?: string;
+  then?: string | null;
+}
+
+function LogicalRuleConditionsCard({
+  conditions,
+  conditionsJson,
+  then,
+}: LogicalRuleConditionsCardProps) {
+  const outerOperator = conditions?.operator;
+  const values = conditions?.value;
+  const insufficientAccess = !outerOperator && !values;
+
+  return (
+    <ToggleView
+      title="Conditions"
+      primaryActionLabel="Default"
+      secondaryActionLabel="JSON"
+      primaryContent={
+        <>
+          {conditions && insufficientAccess && (
+            <p className="pb-2">
+              Sorry, you have insufficient permissions to view this information.
+            </p>
+          )}
+          {outerOperator && values && !insufficientAccess && (
+            <div className="gap-2">
+              {values.map(
+                (
+                  currentRequiredConditions:
+                    | ReconciliationRuleFilterValue[]
+                    | TransactionCategorizationRuleConditionValue[],
+                  requiredConditionsIndex: number,
+                  array:
+                    | ReconciliationRuleFilterValue[][]
+                    | TransactionCategorizationRuleConditionValue[][],
+                ) => {
+                  const lastElement =
+                    array.length - 1 === requiredConditionsIndex;
+                  const requiredConditions = currentRequiredConditions?.map(
+                    (
+                      condition:
+                        | ReconciliationRuleFilterValue
+                        | TransactionCategorizationRuleConditionValue,
+                      index,
+                    ) => {
+                      const firstElement = index === 0;
+                      return (
+                        <div className="grid h-fit gap-2">
+                          <p className="text-xs font-medium text-gray-700">
+                            {firstElement
+                              ? "When"
+                              : startCase(condition?.outerOperator || "")}
+                          </p>
+                          <div className="mb-2 grid h-fit grid-cols-[3fr,2fr,3fr] gap-2">
+                            <Chip contentClassName="rounded-l-sm !bg-alpha-black-50">
+                              {condition.field}
+                            </Chip>
+                            <Chip contentClassName="rounded-none !bg-alpha-black-50">
+                              {condition.operator}
+                            </Chip>
+                            <Chip contentClassName="rounded-r-sm !bg-alpha-black-50">
+                              {condition.value}
+                            </Chip>
+                          </div>
+                        </div>
+                      );
+                    },
+                  );
+
+                  return (
+                    <>
+                      {requiredConditions}
+                      {!lastElement && (
+                        <div className="flex items-center pb-2 pt-2">
+                          <div className="w-fit rounded bg-gray-50 px-2 py-1 text-xs capitalize">
+                            {outerOperator.toUpperCase()}
+                          </div>
+                        </div>
+                      )}
+                      {lastElement && then && (
+                        <div className="grid h-fit gap-2">
+                          <p className="text-xs font-medium text-gray-700">
+                            Then
+                          </p>
+                          <Chip
+                            className="h-full flex-1"
+                            contentClassName="rounded-sm !bg-alpha-black-50"
+                          >
+                            Reconcile {then.toLowerCase()}
+                          </Chip>
+                        </div>
+                      )}
+                    </>
+                  );
+                },
+              )}
+            </div>
+          )}
+        </>
+      }
+      secondaryContent={
+        <ReactJson
+          src={
+            conditionsJson
+              ? (JSON.parse(conditionsJson) as Record<string, unknown>)
+              : {}
+          }
+          name={null}
+          displayObjectSize={false}
+          displayDataTypes={false}
+          sortKeys
+        />
+      }
+    />
+  );
+}
+
+export default LogicalRuleConditionsCard;

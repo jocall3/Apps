@@ -1,0 +1,7 @@
+{
+  "name": "Demoai",
+  "description": "A ",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

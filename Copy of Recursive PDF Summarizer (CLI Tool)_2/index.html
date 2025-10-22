@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recursive PDF Summarizer (CLI Tool)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: monospace; }
+        .code-block { background-color: #1a202c; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; white-space: pre-wrap; border: 1px solid #2d3748;}
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.1.0",
+    "react/": "https://esm.sh/react@^19.1.0/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.9.0"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-900 text-slate-200 flex items-center justify-center min-h-screen p-4">
+    <div class="max-w-3xl w-full mx-auto p-8 bg-slate-800/50 rounded-lg shadow-2xl border border-slate-700">
+        <h1 class="text-3xl font-bold text-cyan-400 mb-4 text-center">Recursive PDF Summarizer</h1>
+        <p class="text-slate-400 mb-8 text-center">This application has been converted to a command-line interface (CLI) tool.</p>
+        
+        <div class="space-y-6">
+            <div>
+                <h2 class="text-xl font-semibold text-slate-300 mb-2">1. Set Your API Key</h2>
+                <p class="mb-3 text-slate-400">In your terminal, make your Gemini API key available as an environment variable.</p>
+                <div class="code-block">export API_KEY="YOUR_GEMINI_API_KEY"</div>
+            </div>
+
+            <div>
+                <h2 class="text-xl font-semibold text-slate-300 mb-2">2. Install Dependencies</h2>
+                <p class="mb-3 text-slate-400">The script requires the Google GenAI library. Install it using npm.</p>
+                <div class="code-block">npm install @google/genai</div>
+            </div>
+
+            <div>
+                 <h2 class="text-xl font-semibold text-slate-300 mb-2">3. Run the Script</h2>
+                <p class="mb-3 text-slate-400">Execute the script with `node`, providing the path to the directory you want to process.</p>
+                <div class="code-block">node aifile.js /path/to/your/pdfs</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

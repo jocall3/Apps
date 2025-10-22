@@ -1,0 +1,18 @@
+import React from "react";
+
+import LedgerTransactionsEmptyState from "./LedgerTransactionsEmptyState";
+
+function LedgerEntriesEmptyState({
+  onClickLedgerAccountLink,
+}: {
+  onClickLedgerAccountLink: () => void;
+}) {
+  return (
+    <LedgerTransactionsEmptyState
+      onClickLedgerAccountLink={onClickLedgerAccountLink}
+      resource="Ledger Entries"
+    />
+  );
+}
+
+export default LedgerEntriesEmptyState;

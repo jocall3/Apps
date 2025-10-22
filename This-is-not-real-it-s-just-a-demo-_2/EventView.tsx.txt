@@ -1,0 +1,140 @@
+import React, { useState } from "react";
+import ReactJson from "react-json-view";
+import WebhookDeliveryAttemptsView from "../components/WebhookDeliveryAttemptsView";
+import {
+  useEventViewQuery,
+  EventViewQuery,
+} from "../../generated/dashboard/graphqlSchema";
+import {
+  Button,
+  DateTime,
+  KeyValueTable,
+  KeyValueTableSkeletonLoader,
+} from "../../common/ui-components";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+import Stack from "../../common/ui-components/Stack/Stack";
+import ArchivedRecordsBanner from "../components/exporting/ArchivedRecordsBanner";
+
+const MAPPING = {
+  id: "ID",
+  createdAt: "Created At",
+  resource: "Resource",
+  name: "Event Name",
+  entityId: "Event Entity",
+  liveMode: "Live Mode",
+};
+
+function formatEvent(
+  eventData: NonNullable<EventViewQuery["event"]>,
+): Record<string, unknown> {
+  return {
+    ...eventData,
+    createdAt: <DateTime timestamp={eventData.eventTime} />,
+    entityId: eventData.entityPath ? (
+      <a
+        href={`${eventData.entityPath}`}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {eventData.entityId}
+      </a>
+    ) : (
+      eventData.entityId
+    ),
+    liveMode: eventData.liveMode ? "True" : "False",
+  };
+}
+
+function EventView({
+  match: {
+    params: { event_id: eventId },
+  },
+}: {
+  match: { params: { event_id: string } };
+}) {
+  const [showPiiFields, setShowPiiFields] = useState(false);
+  const { loading, data, refetch } = useEventViewQuery({
+    variables: { id: eventId, showPiiFields },
+  });
+
+  const event = data?.event;
+
+  function showPiiFieldsButton() {
+    async function handleClick() {
+      if (showPiiFields) {
+        await refetch({ id: eventId, showPiiFields: false });
+      } else {
+        await refetch({ id: eventId, showPiiFields: true });
+      }
+
+      setShowPiiFields(!showPiiFields);
+    }
+
+    return (
+      <Button
+        onClick={() => {
+          handleClick().catch(() => {});
+        }}
+        id="show-pii-field-btn"
+      >
+        {showPiiFields ? "Hide PII Fields" : "Show PII Fields"}
+      </Button>
+    );
+  }
+
+  return (
+    <PageHeader
+      crumbs={[
+        {
+          name: "Developers",
+        },
+        {
+          name: "Events",
+          path: "/developers/events",
+        },
+      ]}
+      title={event ? `${event.resource}.${event.name}` : "Event"}
+    >
+      <div className="grid grid-flow-row gap-8">
+        <div>
+          {(loading || !event) && (
+            <KeyValueTableSkeletonLoader dataMapping={MAPPING} />
+          )}
+          {!loading && event && (
+            <KeyValueTable data={formatEvent(event)} dataMapping={MAPPING} />
+          )}
+        </div>
+        <div className="grid grid-flow-row gap-4">
+          <div className="text-lg font-medium">Event Data</div>
+          {!loading && event?.passedCustomerVisibilityCutoff && (
+            <ArchivedRecordsBanner
+              liveMode={event.liveMode}
+              resourceType="Event"
+            />
+          )}
+          {!loading && event && !event.passedCustomerVisibilityCutoff && (
+            <Stack className="justify-items-start gap-2">
+              {showPiiFieldsButton()}
+              <ReactJson
+                src={
+                  event.data
+                    ? (JSON.parse(event.data) as Record<string, unknown>)
+                    : {}
+                }
+                name={null}
+                displayObjectSize={false}
+                displayDataTypes={false}
+              />
+            </Stack>
+          )}
+        </div>
+        <div className="grid grid-flow-row gap-4">
+          <div className="text-lg font-medium">Webhook Delivery Attempts</div>
+          <WebhookDeliveryAttemptsView queryArgs={{ eventId }} />
+        </div>
+      </div>
+    </PageHeader>
+  );
+}
+
+export default EventView;

@@ -1,0 +1,30 @@
+.document-section {
+  margin: auto;
+  margin-top: 16px;
+}
+
+.document-upload-container {
+  .loader {
+    margin: 0.5rem 0 0 0.5rem;
+  }
+
+  .pending-documents {
+    margin: auto;
+    max-width: 1000px;
+
+    .subsection-header {
+      div:first-child {
+        min-width: 180px;
+        max-width: 180px;
+      }
+    }
+
+    .document-upload-row .form-text {
+      min-width: 180px;
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}

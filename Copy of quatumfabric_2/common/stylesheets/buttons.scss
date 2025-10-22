@@ -1,0 +1,183 @@
+.btn-inline {
+  display: inline;
+}
+
+.btn {
+  white-space: nowrap;
+}
+
+.btn-action {
+  padding: 10px 20px;
+  height: 38px;
+  border-radius: 4px;
+  border: none;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: none !important;
+
+  @apply bg-cyan-400 text-gray-25;
+
+  &.btn-disabled {
+    @apply bg-gray-50;
+
+    &:hover {
+      cursor: pointer;
+
+      @apply bg-gray-50 text-gray-25;
+    }
+  }
+
+  svg {
+    margin-right: 10px;
+
+    @apply fill-gray-25;
+  }
+
+  &:hover {
+    cursor: pointer;
+
+    @apply bg-blue-500 text-gray-25;
+  }
+
+  &.btn-index-action {
+    margin-top: 24px;
+    margin-bottom: 1px;
+  }
+
+  &.btn-danger {
+    @apply bg-red-400;
+  }
+}
+
+.btn-action + .btn-secondary-action {
+  margin-left: 16px;
+}
+
+.btn-secondary-action {
+  border-radius: 4px;
+  height: 38px;
+  line-height: 18px;
+  padding: 10px 20px;
+  font-weight: 500;
+  font-size: 13px;
+  box-shadow: none !important;
+  transition: none;
+
+  @apply border border-gray-100 bg-gray-25 text-gray-300;
+
+  svg {
+    @apply fill-gray-300;
+  }
+
+  svg + span {
+    margin-left: 8px;
+  }
+
+  &:hover {
+    @apply text-gray-800;
+
+    svg {
+      @apply fill-gray-800;
+    }
+  }
+
+  &.secondary-action-with-icon {
+    padding: 0 16px;
+  }
+}
+
+.selectbar {
+  width: 100%;
+
+  &.selectbar-dark {
+    button.btn-selected {
+      @apply bg-gray-50;
+    }
+  }
+
+  button {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    padding: 9px 0;
+    flex: 1 !important;
+
+    @apply border border-gray-100 bg-gray-25 text-gray-300;
+
+    &:focus {
+      @apply shadow-md shadow-gray-100;
+    }
+
+    &:first-child {
+      border-radius: 4px 0 0 4px;
+    }
+
+    &:last-child {
+      border-radius: 0 4px 4px 0;
+    }
+
+    &.btn-selected {
+      @apply bg-gray-25 text-gray-800;
+    }
+  }
+
+  &.selectbar-error {
+    @apply text-red-400;
+
+    button {
+      @apply border-red-400 text-red-400;
+    }
+  }
+}
+
+.btn-link-unpadded {
+  padding: 0;
+}
+
+.btn-white {
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  height: 38px;
+
+  @apply border-gray-100 bg-gray-25 text-gray-300;
+
+  svg {
+    margin-right: 9.75px;
+  }
+
+  &:hover {
+    @apply text-gray-300;
+  }
+}
+
+.btn-white-action {
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  height: 32px;
+
+  @apply border border-gray-200 bg-gray-25 text-blue-800;
+
+  &:hover,
+  &:focus {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+.btn-link {
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+
+  @apply text-blue-500;
+
+  &:hover {
+    @apply text-blue-500;
+  }
+}

@@ -1,0 +1,264 @@
+import React, { useCallback, useState } from "react";
+import ReactTooltip from "react-tooltip";
+import { connect } from "react-redux";
+import sanitizeAmount, {
+  sanitizeSearchAmountFilter,
+} from "../../common/utilities/sanitizeAmount";
+import { bulkCreate, updateTLI } from "../actions/transactionLineItems";
+import { dateSearchMapper } from "../components/search/DateSearch";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import {
+  ExpectedPayment__StatusEnum,
+  useExpectedPaymentsMatchViewQuery,
+} from "../../generated/dashboard/graphqlSchema";
+
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import {
+  DateTime,
+  CurrencyInput,
+  Tooltip,
+  Heading,
+  Button,
+  Icon,
+} from "../../common/ui-components";
+import {
+  ExpectedPaymentMatchQueryFilter,
+  getExpectedPaymentMatchSearchComponents,
+} from "../../common/search_components/expectedPaymentMatchSearchComponents";
+import { DispatchMessageFnType, useDispatchContext } from "../MessageProvider";
+
+const MAPPING = {
+  // @Paul: I removed this because the table was getting cramped. Do we need it?
+  // prettyAmountRange: "Expected Amount",
+  prettyAmountReconciled: "Amount Reconciled",
+  prettyAmountUnreconciled: "Amount Remaining",
+  prettyDateRange: "Expected Date",
+  counterpartyName: "Counterparty",
+  statementDescriptor: "Expected Description",
+  prettyType: "Type",
+  createdAt: "Created At",
+};
+
+interface ExpectedPaymentsMatchViewProps {
+  bulkCreateTransactionLineItems: (input: {
+    transactionId: string;
+    transactionLineItems: unknown;
+    dispatchError: DispatchMessageFnType["dispatchError"];
+  }) => void;
+  updateTransactionLineItem: (input: {
+    transactionId: string;
+    transactionLineItemId?: string;
+    data: { expected_payment: string };
+    successCallback: () => void;
+    dispatchError: DispatchMessageFnType["dispatchError"];
+  }) => void;
+  transactionId: string;
+  internalAccountId: string;
+  direction: string;
+  transactionLineItemId?: string;
+  amountUnreconciled?: string;
+  showInlineMatchingTable?: () => void;
+}
+
+function ExpectedPaymentsMatchView({
+  bulkCreateTransactionLineItems,
+  updateTransactionLineItem,
+  transactionId,
+  internalAccountId,
+  direction,
+  transactionLineItemId,
+  amountUnreconciled,
+  showInlineMatchingTable,
+}: ExpectedPaymentsMatchViewProps) {
+  const matchExistingTransactionLineItem = !!transactionLineItemId;
+  const [transactableAmounts, setTransactableAmounts] = useState<
+    Record<string, string>
+  >({});
+  const { dispatchError } = useDispatchContext();
+
+  const matchTransactables = useCallback(
+    (_actionName: string, ids: Array<string>) => {
+      const transactables = ids.map((id) => ({
+        id,
+        type: "ExpectedPayment",
+        amount: sanitizeAmount(transactableAmounts[id]),
+      }));
+      bulkCreateTransactionLineItems({
+        transactionId,
+        transactionLineItems: transactables,
+        dispatchError,
+      });
+    },
+    [
+      transactableAmounts,
+      bulkCreateTransactionLineItems,
+      transactionId,
+      dispatchError,
+    ],
+  );
+
+  const { loading, data, error, refetch } = useExpectedPaymentsMatchViewQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+      status: [
+        ExpectedPayment__StatusEnum.Unreconciled,
+        ExpectedPayment__StatusEnum.PartiallyReconciled,
+      ],
+      internalAccountId,
+      direction,
+    },
+  });
+
+  const matchPayments = useCallback(
+    (_actionName: string, ids: Array<string>) => {
+      if (ids.length > 1) {
+        dispatchError("Only select one expected payment to match.");
+      } else {
+        updateTransactionLineItem({
+          transactionId,
+          transactionLineItemId,
+          data: { expected_payment: ids[0] },
+          dispatchError,
+          successCallback: () => {
+            window.location.href = `/transactions/transaction_line_items/${
+              transactionLineItemId ?? ""
+            }`;
+          },
+        });
+      }
+    },
+    [
+      transactionId,
+      transactionLineItemId,
+      updateTransactionLineItem,
+      dispatchError,
+    ],
+  );
+
+  const expectedPayments =
+    loading || !data || error
+      ? []
+      : data.expectedPayments.edges.map(({ node }) => ({
+          ...node,
+          statementDescriptor: node.description || node.statementDescriptor,
+          createdAt: <DateTime timestamp={node.createdAt} />,
+          amountToMatch: matchExistingTransactionLineItem ? undefined : (
+            <CurrencyInput
+              input={{
+                placeholder: "Enter Amount",
+                onClick: (e: React.ChangeEvent<HTMLInputElement>) =>
+                  e.stopPropagation(),
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                  setTransactableAmounts({
+                    ...transactableAmounts,
+                    [node.id]: e.target.value,
+                  });
+                },
+              }}
+            />
+          ),
+        }));
+
+  const handleRefetch = async (options: {
+    cursorPaginationParams: CursorPaginationInput;
+    query: ExpectedPaymentMatchQueryFilter;
+  }) => {
+    const { cursorPaginationParams, query } = options;
+    await refetch({
+      amount: sanitizeSearchAmountFilter(query),
+      description: query.description,
+      date: dateSearchMapper(query.date),
+      metadata: JSON.stringify(query.metadata),
+      ...cursorPaginationParams,
+    });
+  };
+
+  const searchComponents = getExpectedPaymentMatchSearchComponents();
+
+  const dataMapping = matchExistingTransactionLineItem
+    ? MAPPING
+    : {
+        ...MAPPING,
+        amountToMatch: (
+          <div>
+            <span>Amount to Match</span>
+            <ReactTooltip
+              multiline
+              data-place="top"
+              data-type="dark"
+              data-effect="float"
+            />
+            <Tooltip
+              className="tooltip-holder"
+              data-tip="Enter the amount for this expected payment that should be reconciled to the transaction."
+            />
+          </div>
+        ),
+      };
+
+  const content = (
+    <div className="form-section">
+      <Heading
+        level="h1"
+        size="m"
+        className="mb-4 flex w-full flex-wrap justify-between"
+      >
+        <div>
+          {matchExistingTransactionLineItem
+            ? "Select an Expected Payment to Match"
+            : "Select unreconciled expected payments to match"}
+        </div>
+        {amountUnreconciled && (
+          <div className="flex items-center">
+            <div className="flex items-center justify-between gap-2 rounded-l-sm  border-b border-l border-t bg-white px-2 py-1">
+              <Icon
+                className="text-gray-500"
+                iconName="mt_reconciliation"
+                color="currentColor"
+                size="s"
+              />
+              <div className="text-xs font-medium">Amount Unreconciled</div>
+            </div>
+            <div className="flex items-center justify-between rounded-r-sm border-2 border-b border-l border-r border-t bg-white px-2 py-1 text-xs font-medium text-gray-700">
+              {amountUnreconciled}
+            </div>
+          </div>
+        )}
+      </Heading>
+
+      <EntityTableView
+        data={expectedPayments}
+        dataMapping={dataMapping}
+        loading={loading}
+        additionalSearchComponents={searchComponents.additionalComponents}
+        onQueryArgChange={handleRefetch}
+        cursorPagination={data?.expectedPayments?.pageInfo}
+        actions={{
+          Match: matchExistingTransactionLineItem
+            ? matchPayments
+            : matchTransactables,
+        }}
+        enableActions
+        disableQueryURLParams
+        initialShowSearchArea={false}
+      />
+      {showInlineMatchingTable && (
+        <Button buttonType="primary" onClick={showInlineMatchingTable}>
+          Back
+        </Button>
+      )}
+    </div>
+  );
+
+  return content;
+}
+
+const mapDispatchToProps = {
+  bulkCreateTransactionLineItems: bulkCreate,
+  updateTransactionLineItem: updateTLI,
+};
+
+export default connect(null, mapDispatchToProps)(ExpectedPaymentsMatchView);

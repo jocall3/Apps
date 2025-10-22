@@ -1,0 +1,492 @@
+.form-section {
+  margin-bottom: 16px;
+
+  &:last-child {
+    margin-bottom: 24px;
+  }
+
+  h3 {
+    @apply mb-4 border-b border-gray-100 pb-2 text-gray-800;
+
+    span.addendum {
+      padding-left: 8px;
+      font-size: 11px;
+      letter-spacing: 1.25px;
+
+      @apply text-gray-300;
+    }
+
+    div.header-hint {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      margin-top: 6px;
+
+      @apply text-gray-300;
+
+      a {
+        @apply text-blue-500;
+      }
+    }
+
+    &.h3-no-bottom-border {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+  }
+
+  .form-row {
+    justify-content: space-between;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .form-delete-row {
+    margin-top: 1.5rem;
+  }
+
+  .form-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .account-form-bordered input {
+    border-radius: 2px;
+    min-width: 280px;
+    height: 32px;
+    padding-left: 8px;
+
+    @apply border border-gray-100;
+
+    &:focus {
+      @apply border border-blue-500 shadow-md shadow-blue-500;
+    }
+  }
+}
+
+.form-create {
+  max-width: 586px;
+
+  .selectbar {
+    width: 100%;
+  }
+
+  .form-row {
+    > div {
+      @apply min-w-full max-w-full grow mint-md:min-w-[48%] mint-md:max-w-[48%];
+
+      &:not(:last-child) {
+        margin-right: 16px;
+      }
+    }
+
+    &.form-row-full > div {
+      min-width: 100%;
+      max-width: 100%;
+    }
+  }
+}
+
+.form-group {
+  margin-bottom: 0;
+
+  .error-message {
+    font-size: 12px;
+    margin-top: 8px;
+
+    @apply text-red-400;
+
+    + .btn-link {
+      display: block;
+    }
+  }
+
+  .character-limit {
+    font-size: 10px;
+    font-weight: 500;
+    position: relative;
+    left: 95%;
+
+    @apply text-gray-300;
+  }
+
+  .react-datepicker__input-container button span {
+    font-weight: 400 !important;
+  }
+
+  .react-datepicker__header__dropdown {
+    > div {
+      font-size: 14px;
+      border-radius: 0.125rem;
+      border-width: 1px;
+
+      @apply border-gray-200;
+
+      > select {
+        appearance: none;
+        padding: 3px 24px 3px 6px;
+        background: white
+          url("data:image/svg+xml;utf8,<svg viewBox='0 0 24 24' width='20' height='24' xmlns='http://www.w3.org/2000/svg'><g><path d='M12.72,15.78a.75.75,0,0,1-.53.22h-.38a.77.77,0,0,1-.53-.22L6.15,10.64a.5.5,0,0,1,0-.71l.71-.71a.49.49,0,0,1,.7,0L12,13.67l4.44-4.45a.5.5,0,0,1,.71,0l.7.71a.5.5,0,0,1,0,.71Z' fill='rgb(89, 96, 96)'/></g></svg>")
+          no-repeat;
+        background-position: right 5px top 50%;
+
+        &:focus-visible {
+          outline: 0;
+        }
+      }
+    }
+  }
+
+  .react-datepicker__navigation {
+    margin-top: 5px;
+  }
+}
+
+.form-checkbox {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.form-row {
+  margin: 0;
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+}
+
+// React Autosuggest
+.react-autosuggest__container {
+  position: relative;
+}
+
+.react-autosuggest__input {
+  border-radius: 4px;
+  box-sizing: content-box;
+  height: 1rem;
+
+  @apply border border-gray-200;
+}
+
+.react-autosuggest__input--focused {
+  outline: none;
+}
+
+.react-autosuggest__input--open {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.react-autosuggest__suggestions-container {
+  display: none;
+}
+
+.react-autosuggest__suggestions-container--open {
+  display: block;
+  position: absolute;
+  top: 39px;
+  width: 100%;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  z-index: 2;
+
+  @apply border border-gray-200 bg-white;
+}
+
+.react-autosuggest__suggestions-list {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.react-autosuggest__suggestion {
+  cursor: pointer;
+  padding: 10px 20px;
+}
+
+.react-autosuggest__suggestion--highlighted {
+  @apply bg-gray-100;
+}
+
+.form-check-input {
+  position: static;
+  min-width: 14px;
+  min-height: 14px;
+  margin: 0;
+
+  @apply border-2 border-gray-100 bg-gray-25;
+}
+
+.form-checkbox-container {
+  display: flex;
+  flex-direction: row;
+}
+
+.form-check-label {
+  .form-label-container {
+    margin-left: 8px;
+  }
+}
+
+.label-placeholder {
+  height: 26px;
+}
+
+.many-action-button {
+  @apply h-8 w-10 rounded border border-gray-100 bg-gray-25 fill-gray-300 text-gray-300;
+}
+
+.react-datepicker {
+  font-family: inherit;
+}
+
+.react-datepicker__input-container {
+  display: flex;
+
+  .form-control {
+    height: 32px;
+  }
+}
+
+.form-subsection {
+  padding: 16px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0 -16px 16px -16px;
+
+  @apply bg-cyan-25 text-gray-800;
+
+  // Don't do additional padding and margin when it's nested
+  .form-subsection {
+    padding: 0;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .subsection-header {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    padding-bottom: 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: row;
+
+    @apply border-b border-gray-50;
+
+    span.addendum {
+      padding-left: 8px;
+      font-size: 11px;
+      letter-spacing: 1.25px;
+
+      @apply text-gray-300;
+    }
+
+    > div {
+      max-width: 50%;
+      flex-grow: 1;
+
+      &:not(:last-child) {
+        margin-right: 14px;
+      }
+
+      &.with-extra-space-for-button {
+        margin-right: 55px;
+      }
+    }
+  }
+
+  .btn-subsection-top-margin {
+    margin-top: 16px;
+  }
+
+  .subsection-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+
+    &:not(:last-child) {
+      margin-bottom: 16px;
+    }
+
+    .form-text {
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    &.subsection-row-with-action {
+      > div {
+        @apply min-w-full max-w-full mint-md:min-w-[44%] mint-md:max-w-[44%];
+      }
+    }
+
+    > div {
+      @apply min-w-full max-w-full mint-md:min-w-[48%] mint-md:max-w-[48%];
+
+      + .form-group {
+        @apply mt-4 mint-md:mt-0;
+      }
+
+      &:not(:last-child) {
+        margin-right: 14px;
+      }
+    }
+
+    .btn-delete-row {
+      border-radius: 4px;
+      border: none;
+      margin-top: auto;
+      height: 38px;
+      width: 38px;
+
+      @apply bg-cyan-50;
+    }
+  }
+}
+
+.form-primary-button {
+  @apply bg-cyan-400 text-gray-25;
+
+  border-radius: 4px;
+  padding: 10px 20px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  margin-top: 12px;
+
+  &:hover,
+  &:focus {
+    @apply text-gray-25;
+  }
+}
+
+.form-control {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  height: 38px;
+
+  &.form-control-small-text {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  &:focus {
+    @apply border-cyan-400;
+
+    outline: none;
+    box-shadow: none;
+  }
+
+  &:disabled {
+    @apply bg-gray-50;
+  }
+}
+
+.form-control-error {
+  @apply border-red-400;
+
+  .react-select__control {
+    @apply border-red-500;
+  }
+}
+
+.help-text {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+textarea.form-control {
+  height: 38px;
+}
+
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__current-month {
+  display: none;
+}
+
+.tooltip-holder {
+  margin-left: 6px;
+  margin-bottom: 3px;
+}
+
+.__react_component_tooltip {
+  @apply bg-gray-800;
+
+  .multi-line {
+    text-align: left;
+    font-size: 12px;
+    line-height: 18px;
+
+    @apply text-gray-50;
+  }
+}
+
+.modal-form {
+  @apply fixed left-[25%] top-[25%] flex -translate-x-1/4 -translate-y-1/4 flex-col bg-gray-25 px-7 py-10 outline-none mint-md:left-[50%] mint-md:top-[50%] mint-md:-translate-x-1/2 mint-md:-translate-y-1/2;
+
+  .modal-form-body {
+    @apply min-w-full max-w-full mint-md:min-w-[586px] mint-md:max-w-[586px];
+  }
+
+  .modal-form-headline {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    line-height: 33px;
+
+    h3 {
+      font-weight: 400;
+      font-size: 24px;
+
+      @apply text-gray-800;
+    }
+
+    .modal-form-exit-contents {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-weight: 500;
+      font-size: 12px;
+      background: none;
+      border: none;
+      outline: none;
+
+      @apply text-gray-200;
+
+      span {
+        @apply text-gray-200;
+      }
+
+      &:hover {
+        cursor: pointer;
+      }
+    }
+  }
+}
+
+.modal-form-overlay {
+  background: rgba(248, 248, 248, 0.6);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.ReactModal__Body--open {
+  overflow: hidden;
+}
+
+.overlapping-grid-areas {
+  grid-area: 1 / 1 / 1 / 1;
+}

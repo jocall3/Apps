@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Banking Blueprint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* For custom scrollbar in WebKit browsers */
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 8px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: #f1f5f9; /* bg-slate-100 */
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #94a3b8; /* bg-slate-400 */
+        border-radius: 4px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #64748b; /* bg-slate-500 */
+      }
+      
+      /* Syntax highlighting for code blocks */
+      pre code {
+        display: block;
+        overflow-x: auto;
+        padding: 1.25em;
+        background: #0f172a; /* bg-slate-900 */
+        color: #e2e8f0; /* text-slate-200 */
+        border-radius: 0.5rem;
+      }
+      code .token.comment, code .token.prolog, code .token.doctype, code .token.cdata { color: #64748b; }
+      code .token.punctuation { color: #94a3b8; }
+      code .token.property, code .token.tag, code .token.boolean, code .token.number, code .token.constant, code .token.symbol { color: #7dd3fc; } /* sky-300 */
+      code .token.selector, code .token.attr-name, code .token.string, code .token.char, code .token.builtin, code .token.inserted { color: #a5b4fc; } /* indigo-300 */
+      code .token.operator, code .token.entity, code .token.url, .language-css .token.string, .style .token.string { color: #fcd34d; } /* amber-300 */
+      code .token.atrule, code .token.attr-value, code .token.keyword { color: #f9a8d4; } /* pink-300 */
+      code .token.function, code .token.class-name { color: #c4b5fd; } /* violet-300 */
+      code .token.regex, code .token.important, code .token.variable { color: #fcd34d; }
+
+      /* Module Card Styles */
+      .module-card {
+        transition: all 0.2s ease-in-out;
+        will-change: transform, box-shadow, border-color;
+        border-width: 1px;
+      }
+      .module-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.1); /* shadow-lg */
+        border-color: #3b82f6; /* blue-500 */
+      }
+      .module-card-unseen {
+        animation: pulse-border 2.5s infinite;
+      }
+
+      @keyframes pulse-border {
+        0%, 100% {
+          border-color: #93c5fd; /* blue-300 */
+        }
+        50% {
+          border-color: #2563eb; /* blue-600 */
+        }
+      }
+
+      /* Styles for the modal dialogs */
+      .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(15, 23, 42, 0.6); /* slate-900 with opacity */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 50;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+      }
+      .modal-content {
+        background: #ffffff; /* white */
+        padding: 2rem;
+        border-radius: 0.75rem;
+        border: 1px solid #cbd5e1; /* slate-300 */
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        width: 90%;
+        color: #1e293b; /* text-slate-800 */
+        text-align: center;
+      }
+
+      /* Base font styles */
+      .font-serif {
+        font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+      }
+      .font-sans {
+         font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      }
+       .font-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+
+      /* Prose styles for rendered content */
+      .prose {
+        color: #334155; /* slate-700 */
+        max-width: none;
+      }
+      .prose h1, .prose h2, .prose h3, .prose h4 { color: #0f172a; font-family: ui-sans-serif, system-ui; font-weight: 600; }
+      .prose a { color: #2563eb; }
+      .prose strong { color: #1e293b; }
+      .prose blockquote { 
+        border-left-color: #3b82f6; /* blue-500 */
+        background-color: #eff6ff; /* blue-50 */
+        padding: 0.5em 1em;
+        border-radius: 0.25rem;
+        font-style: italic;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.16.0",
+    "react": "https://aistudiocdn.com/react@^19.1.1",
+    "react/": "https://aistudiocdn.com/react@^19.1.1/"
+  }
+}
+</script>
+</head>
+  <body class="bg-slate-100 text-slate-800 font-sans">
+    <div id="root" class="min-h-screen"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

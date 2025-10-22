@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "DOM Coder AI",
+  "version": "1.0",
+  "description": "Use AI to code new features directly into any webpage.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "DOM Coder AI"
+  },
+  "oauth2": {
+    "client_id": "640024090334-e5utk9cfrjmgrldp9dkiho8hi31ubtfv.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile"
+    ]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

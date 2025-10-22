@@ -1,0 +1,6 @@
+{
+  "name": "Copy of YAMLpi",
+  "description": "An application that assists in designing and generating OpenAPI specifications in YAML format, one endpoint at a time, with persistent checkpoints.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

@@ -1,0 +1,139 @@
+import React, { useState } from "react";
+import sectionWithNavigator from "./sectionWithNavigator";
+import FileTransferDetailsView from "../components/FileTransferDetailsView";
+import FileTransferBatchTotalsView from "../components/FileTransferBatchTotalsView";
+import {
+  useFileTransferDetailsViewQuery,
+  useFileTransferDownloadLazyQuery,
+} from "../../generated/dashboard/graphqlSchema";
+import { Button, PageHeader } from "../../common/ui-components";
+import { trackActionClicked } from "../../common/utilities/trackEvent";
+import {
+  FILE_TRANSFER_EVENTS,
+  CTA_TYPE,
+} from "../../common/constants/analytics";
+import { ButtonType } from "../../common/ui-components/Button/Button";
+import PaymentOrdersHome from "./PaymentOrdersHome";
+import ReturnsHome from "./ReturnsHome";
+import ReversalsHome from "./ReversalsHome";
+
+interface SectionsWithTotals {
+  details: string;
+  totals: string;
+  payments?: string;
+  returns?: string;
+  reversals?: string;
+}
+const SECTIONS_WITH_TOTALS: SectionsWithTotals = {
+  details: "Details",
+  totals: "Batch Totals",
+};
+
+const SECTIONS_WITHOUT_TOTALS = {
+  details: "Details",
+};
+
+interface FileTransferViewProps {
+  match: { params: { file_transfer_id: string } };
+  currentSection: string;
+  setCurrentSection: (section: string) => void;
+}
+
+function FileTransferView({
+  match: {
+    params: { file_transfer_id: fileTransferId },
+  },
+  currentSection,
+  setCurrentSection,
+}: FileTransferViewProps) {
+  const { loading, data, error } = useFileTransferDetailsViewQuery({
+    variables: { fileTransferId },
+  });
+  const fileTransfer = data?.fileTransfer;
+
+  if (fileTransfer?.batchType === "payment_order_batch") {
+    SECTIONS_WITH_TOTALS.payments = "Payments";
+  }
+  if (fileTransfer?.batchType === "return_report") {
+    SECTIONS_WITH_TOTALS.returns = "Returns";
+  }
+  if (fileTransfer?.batchType === "reversal_batch") {
+    SECTIONS_WITH_TOTALS.reversals = "Reversals";
+  }
+
+  const [downloadClicked, setDownloadClicked] = useState(false);
+  const [getFileTransferDownloadUrl, { loading: downloadLoading }] =
+    useFileTransferDownloadLazyQuery({
+      variables: { fileTransferId },
+      onCompleted: (downloadData) => {
+        trackActionClicked(null, FILE_TRANSFER_EVENTS.DOWNLOAD_FILE_CLICKED, {
+          cta_type: CTA_TYPE.BUTTON,
+          cta_priority: "primary" as ButtonType,
+          text: "Download File",
+        });
+        window.open(downloadData.fileTransferDownloadUrl, "_blank");
+        setDownloadClicked(false);
+      },
+    });
+
+  let content;
+  switch (currentSection) {
+    case "details":
+      content = <FileTransferDetailsView fileTransferId={fileTransferId} />;
+      break;
+    case "totals":
+      content = loading ||
+        !fileTransfer?.batchId ||
+        !fileTransfer.batchType || (
+          <FileTransferBatchTotalsView
+            batchId={fileTransfer?.batchId}
+            batchType={fileTransfer?.batchType}
+          />
+        );
+
+      break;
+    case "payments":
+      content = <PaymentOrdersHome batchId={fileTransfer?.batchId} />;
+      break;
+    case "returns":
+      content = <ReturnsHome batchId={fileTransfer?.batchId} />;
+      break;
+    case "reversals":
+      content = <ReversalsHome batchId={fileTransfer?.batchId} />;
+      break;
+    default:
+      content = "";
+  }
+
+  return (
+    <PageHeader
+      title={fileTransfer?.fileName || ""}
+      loading={loading}
+      right={
+        !error && (
+          <Button
+            buttonType="primary"
+            disabled={loading || downloadLoading || downloadClicked}
+            onClick={() => {
+              setDownloadClicked(true);
+              void getFileTransferDownloadUrl();
+            }}
+          >
+            Download file
+          </Button>
+        )
+      }
+      sections={
+        fileTransfer?.batchType ? SECTIONS_WITH_TOTALS : SECTIONS_WITHOUT_TOTALS
+      }
+      currentSection={currentSection}
+      setCurrentSection={(section: string) => {
+        setCurrentSection(section);
+      }}
+    >
+      {!error && content}
+    </PageHeader>
+  );
+}
+
+export default sectionWithNavigator(FileTransferView, "details");

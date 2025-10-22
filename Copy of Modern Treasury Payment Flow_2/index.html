@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Treasury Payment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.moderntreasury.com/js/v1/modern-treasury.js"></script>
+  <style>
+    :root {
+      --background-color: #f4f7fa;
+      --container-background: #ffffff;
+      --text-color: #1a202c;
+      --border-color: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --error-color: #e53e3e;
+      --success-color: #38a169;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--background-color);
+      color: var(--text-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+
+    .payment-container {
+      background-color: var(--container-background);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 2rem;
+      text-align: center;
+      transition: all 0.3s ease-in-out;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .payment-container h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+    }
+
+    #mt-embed {
+      min-height: 400px;
+      width: 100%;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+    
+    #mt-embed:not(:empty) {
+        border: 1px solid var(--border-color);
+        padding: 1rem;
+    }
+
+    #mt-embed > iframe {
+      border: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .status-text {
+      color: #5a6678;
+    }
+
+    .status-text.error {
+      color: var(--error-color);
+      font-weight: 500;
+    }
+
+    .status-text.success {
+      color: var(--success-color);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="payment-container">
+    <h1>Complete Your Payment</h1>
+    <div id="mt-embed">
+      <p class="status-text">Loading payment form...</p>
+    </div>
+  </div>
+  
+  <script>
+    const embedContainer = document.getElementById('mt-embed');
+
+    const showStatus = (message, type) => {
+      // Clear the container before showing a message to ensure the iframe is gone
+      embedContainer.innerHTML = `<p class="status-text ${type}">${message}</p>`;
+    };
+
+    try {
+      if (typeof ModernTreasury === 'undefined') {
+        throw new Error('Modern Treasury script failed to load.');
+      }
+      
+      const publishableKey = "publishable-test-=";
+      const clientToken = "pay-test-";
+      
+      const modernTreasury = ModernTreasury(publishableKey);
+
+      const embeddableFlow = modernTreasury.createEmbeddableFlow({
+        clientToken: clientToken,
+        onSuccess: (result) => {
+          console.log('Payment successful:', result);
+          showStatus('Payment completed successfully! Thank you.', 'success');
+        },
+        onError: (error) => {
+          console.error('An error occurred:', error);
+          showStatus('An error occurred with the payment flow. Please try again.', 'error');
+        }
+      });
+      
+      // The mount command will replace the content of #mt-embed,
+      // so the "Loading..." text will disappear.
+      embeddableFlow.mount("#mt-embed");
+    } catch (e) {
+      console.error('Failed to initialize Modern Treasury:', e);
+      const message = e instanceof Error ? e.message : 'Could not load the payment module. Please refresh the page.';
+      showStatus(message, 'error');
+    }
+  </script>
+</body>
+</html>

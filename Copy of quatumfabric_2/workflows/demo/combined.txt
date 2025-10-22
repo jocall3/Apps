@@ -1,0 +1,1242 @@
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/combined.txt ---
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/combined.txt ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/EmbeddableFlowUtils.ts ---
+import {
+  AppearanceVariables,
+  EmbeddableFlowCreateOptions,
+  EmbeddableFlowError,
+} from "@modern-treasury/modern-treasury-js";
+
+const DEVELOPMENT_HOSTNAME = "localhost";
+const DEVELOPMENT_ENVIRONMENT = "development";
+
+const DEMO_HOSTNAME = "demo.moderntreasury.com";
+const DEMO_ENVIRONMENT = "demo";
+
+export function embeddableFlowCreateOptions(
+  clientToken: string,
+  appearanceVariables: AppearanceVariables,
+): EmbeddableFlowCreateOptions {
+  const options: EmbeddableFlowCreateOptions = {
+    clientToken,
+    variables: appearanceVariables,
+    onError: (error: EmbeddableFlowError) => {
+      // eslint-disable-next-line no-console
+      console.log("Error: ", error);
+    },
+    onSuccess: (result: object) => {
+      // eslint-disable-next-line no-console
+      console.log("Success: ", result);
+    },
+  };
+
+  if (window.location.hostname.endsWith(DEVELOPMENT_HOSTNAME)) {
+    return Object.assign(options, { environment: DEVELOPMENT_ENVIRONMENT });
+  }
+  if (window.location.hostname.endsWith(DEMO_HOSTNAME)) {
+    return Object.assign(options, { environment: DEMO_ENVIRONMENT });
+  }
+  return options;
+}
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/EmbeddableFlowUtils.ts ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/EmbeddableFlowsDemoContainer.tsx ---
+import React from "react";
+import { Route, Switch } from "react-router";
+import { Link } from "react-router-dom";
+import AccountCollectionFlowDemo from "./account_collection_flow/AccountCollectionFlowDemo";
+import PaymentFlowDemo from "./payment_flow/PaymentFlowDemo";
+import UserOnboardingFlowDemo from "./user_onboarding_flow/UserOnboardingFlowDemo";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+const ACCOUNT_COLLECTION_FLOW_DEMO_BASEPATH =
+  "/workflows/demos/account_collection_flow";
+const PAYMENT_FLOW_DEMO_BASEPATH = "/workflows/demos/payment_flow";
+const USER_ONBOARDING_FLOW_DEMO_BASEPATH =
+  "/workflows/demos/user_onboarding_flow";
+
+function EmbeddableFlowsDemoContainer() {
+  return (
+    <Switch>
+      <Route
+        exact
+        path={[
+          ACCOUNT_COLLECTION_FLOW_DEMO_BASEPATH,
+          `${ACCOUNT_COLLECTION_FLOW_DEMO_BASEPATH}/:id`,
+        ]}
+        component={AccountCollectionFlowDemo}
+      />
+      <Route
+        exact
+        path={[PAYMENT_FLOW_DEMO_BASEPATH, `${PAYMENT_FLOW_DEMO_BASEPATH}/:id`]}
+        component={PaymentFlowDemo}
+      />
+
+      <Route
+        exact
+        path={[
+          USER_ONBOARDING_FLOW_DEMO_BASEPATH,
+          `${USER_ONBOARDING_FLOW_DEMO_BASEPATH}/:id`,
+        ]}
+        component={UserOnboardingFlowDemo}
+      />
+      <Route>
+        <PageHeader hideBreadCrumbs title="Pre-Built UIs Demo">
+          <div className="grid grid-flow-row gap-2">
+            <Link to={ACCOUNT_COLLECTION_FLOW_DEMO_BASEPATH}>
+              Account Collection Flow
+            </Link>
+            <Link to={PAYMENT_FLOW_DEMO_BASEPATH}>Payment Flow</Link>
+            <Link to={USER_ONBOARDING_FLOW_DEMO_BASEPATH}>
+              User Onboarding Flow
+            </Link>
+          </div>
+        </PageHeader>
+      </Route>
+    </Switch>
+  );
+}
+
+export default EmbeddableFlowsDemoContainer;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/EmbeddableFlowsDemoContainer.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/AppearanceVariablesForm.tsx ---
+import React, { useRef } from "react";
+import { Field, Form, Formik, FormikProps } from "formik";
+import {
+  AppearanceVariables,
+  FontFamily,
+} from "@modern-treasury/modern-treasury-js";
+import { Button, FieldGroup, Label } from "../../common/ui-components";
+import {
+  FormikErrorMessage,
+  FormikInputField,
+  FormikSelectField,
+} from "../../common/formik";
+import { makeOptionsFromEnum } from "../../app/utilities/selectUtilities";
+
+interface AppearanceVariablesFormProps {
+  isWorkflowMounted: boolean;
+  onSubmit: (appearanceVariables: AppearanceVariables) => void;
+}
+
+function AppearanceVariablesForm({
+  isWorkflowMounted,
+  onSubmit,
+}: AppearanceVariablesFormProps) {
+  const formikRef = useRef<FormikProps<AppearanceVariables>>(null);
+  const initialValues = {
+    colorPrimary: "#2B71D4",
+    fontFamily: FontFamily.inter,
+    colorBackground: "#ffffff",
+  };
+
+  return (
+    <Formik
+      initialValues={initialValues}
+      validateOnMount
+      onSubmit={(appearanceVariables: AppearanceVariables, actions) => {
+        onSubmit(appearanceVariables);
+        actions.setSubmitting(false);
+      }}
+      innerRef={formikRef}
+    >
+      {({ isSubmitting }) => (
+        <Form className="flex flex-col space-y-6">
+          <div className="text-base font-bold">Appearance Variables</div>
+          <FieldGroup>
+            <Label id="colorPrimary">Color Primary</Label>
+            <Field
+              id="colorPrimary"
+              name="colorPrimary"
+              type="color"
+              component={FormikInputField}
+            />
+            <FormikErrorMessage name="colorPrimary" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="fontFamily">Font Family</Label>
+            <Field
+              id="fontFamily"
+              name="fontFamily"
+              component={FormikSelectField}
+              options={makeOptionsFromEnum(FontFamily)}
+            />
+            <FormikErrorMessage name="fontFamily" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="colorBackground">Color Background</Label>
+            <Field
+              id="colorBackground"
+              name="colorBackground"
+              type="color"
+              component={FormikInputField}
+            />
+            <FormikErrorMessage name="colorBackground" />
+          </FieldGroup>
+
+          <div className="pt-2">
+            <Button buttonType="primary" isSubmit disabled={isSubmitting}>
+              {isWorkflowMounted ? "Update Appearance" : "Mount Workflow"}
+            </Button>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  );
+}
+
+export default AppearanceVariablesForm;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/AppearanceVariablesForm.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/EmbeddableFlowDemo.tsx ---
+import React, { useEffect, useState } from "react";
+import {
+  AppearanceVariables,
+  loadModernTreasury,
+  ModernTreasury,
+  EmbeddableFlow,
+} from "@modern-treasury/modern-treasury-js";
+import "highlight.js/styles/rainbow.css";
+import { Link } from "react-router-dom";
+import { usePublishableKeysDemoSelectQuery } from "../../generated/dashboard/graphqlSchema";
+import AppearanceVariablesForm from "./AppearanceVariablesForm";
+import { embeddableFlowCreateOptions } from "./EmbeddableFlowUtils";
+import useErrorBanner from "../../common/utilities/useErrorBanner";
+import {
+  Code,
+  CopyableText,
+  Label,
+  SelectValue,
+} from "../../common/ui-components";
+import PublishableKeySelectField from "../../app/components/PublishableKeySelectField";
+
+const PUBLISHABLE_KEY_UI = "/developers/publishable_keys";
+const MOUNT_HERE = "put-iframe-here";
+
+interface EmbeddableFlowDemoProps {
+  clientToken: string;
+}
+
+function EmbeddableFlowDemo({ clientToken }: EmbeddableFlowDemoProps) {
+  const flashError = useErrorBanner();
+
+  const [modernTreasury, setModernTreasury] = useState<ModernTreasury>();
+  const [embeddableFlow, setEmbeddableFlow] = useState<EmbeddableFlow>();
+
+  const { loading, data, error } = usePublishableKeysDemoSelectQuery();
+  const [selectedKey, setSelectedKey] = useState<SelectValue>();
+  const publishableKey = data?.publishableKeys.edges[0]?.node;
+  const [codeVariables, setCodeVariables] = useState<Record<string, string>>({
+    colorPrimary: "#2B71D4",
+    fontFamily: "Inter",
+    colorBackground: "#ffffff",
+  });
+
+  useEffect(() => {
+    if (publishableKey) {
+      const initModernTreasury = async () => {
+        const loadedModernTreasury = await loadModernTreasury(
+          selectedKey ? (selectedKey.value as string) : publishableKey.key,
+        );
+
+        if (loadedModernTreasury) {
+          setModernTreasury(loadedModernTreasury);
+        }
+      };
+
+      void initModernTreasury();
+    }
+  }, [publishableKey, selectedKey]);
+
+  if ((data && !data.publishableKeys.edges.length) || error) {
+    return (
+      <div className="pb-4 pt-4 text-sm text-gray-800">
+        No publishable keys were found. Create one here: &nbsp;&nbsp;
+        <Link to={PUBLISHABLE_KEY_UI}> Publishable Keys </Link>
+      </div>
+    );
+  }
+
+  const onSubmitAppearanceVariables = (
+    appearanceVariables: AppearanceVariables,
+  ) => {
+    if (!modernTreasury) {
+      flashError("Error loading modern-treasury.js");
+      return;
+    }
+
+    const options = embeddableFlowCreateOptions(
+      clientToken,
+      appearanceVariables,
+    );
+
+    if (!embeddableFlow) {
+      const newEmbeddableFlow = modernTreasury.createEmbeddableFlow(options);
+      newEmbeddableFlow.mount(`#${MOUNT_HERE}`);
+
+      setEmbeddableFlow(newEmbeddableFlow);
+    } else if (embeddableFlow) {
+      embeddableFlow.update({ variables: appearanceVariables });
+    }
+
+    setCodeVariables(appearanceVariables as Record<string, string>);
+  };
+
+  const code = () => `const mt = ModernTreasury('${
+    selectedKey
+      ? (selectedKey.value as string)
+      : (publishableKey?.key as string)
+  }');
+    \nconst embeddableFlow = mt.createEmbeddableFlow(${JSON.stringify(
+      embeddableFlowCreateOptions(clientToken, codeVariables),
+      null,
+      2,
+    )});
+    \nembeddableFlow.mount("#put-iframe-here");
+    `;
+
+  return (
+    <>
+      <div className="pb-4 pt-4 text-sm text-gray-800">
+        <span className="text-gray-500">client_token: </span>
+        {clientToken}
+      </div>
+      <div className="grid grid-cols-6 gap-4 pt-8">
+        <div className="col-span-2">
+          {!loading && data && (
+            <div className="w-full">
+              <div className="pb-4 text-base font-bold">Workflow Variables</div>
+              <Label
+                helpText="This key will be used to load your workflow object."
+                id="publishableKey"
+              >
+                Publishable Key
+              </Label>
+              <PublishableKeySelectField
+                selectValue={
+                  selectedKey
+                    ? selectedKey.label
+                    : // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
+                      `${publishableKey?.name} · ${publishableKey?.prettyDomainAllowlist}`
+                }
+                onChange={setSelectedKey as (value: SelectValue | null) => void}
+                disabled={!!embeddableFlow}
+              />
+            </div>
+          )}
+          <AppearanceVariablesForm
+            isWorkflowMounted={!!embeddableFlow}
+            onSubmit={onSubmitAppearanceVariables}
+          />
+        </div>
+        <div className="col-span-4 mr-16">
+          {embeddableFlow && (
+            <h1 className="pb-10 text-center">
+              Hint: 021000021 is a valid routing number
+            </h1>
+          )}
+          <div className="flex justify-center">
+            <div id={MOUNT_HERE} className="w-1/2" />
+          </div>
+        </div>
+      </div>
+      <div className="w-3/4">
+        <div className="pb-4 pt-8 text-base font-bold">
+          <CopyableText text={code()}>Code</CopyableText>
+        </div>
+        <Code
+          className="rounded-md bg-background-dark p-4"
+          codeClassName="text-gray-100"
+          text={code()}
+          language="javascript"
+        />
+      </div>
+    </>
+  );
+}
+
+export default EmbeddableFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/EmbeddableFlowDemo.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/CreateOrFindPaymentFlow.tsx ---
+import React from "react";
+import { useHistory, useLocation } from "react-router-dom";
+import { PaymentFlow } from "../../../generated/dashboard/graphqlSchema";
+import CreatePaymentFlowForm from "./CreatePaymentFlowForm";
+
+function CreateOrFindExternalAccountFlow() {
+  const { pathname } = useLocation();
+  const history = useHistory();
+
+  return (
+    <div className="grid grid-cols-2 gap-4 pt-8">
+      <CreatePaymentFlowForm
+        onSuccess={(paymentFlow: PaymentFlow) => {
+          history.push(`${pathname}/${paymentFlow.id}`);
+        }}
+      />
+      <div>{/* TODO(jlang):  Add Ability to enter PaymentFlow#id */}</div>
+    </div>
+  );
+}
+
+export default CreateOrFindExternalAccountFlow;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/CreateOrFindPaymentFlow.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/PaymentEmbeddableFlowDemo.tsx ---
+import React from "react";
+import { usePaymentEmbeddableFlowDemoQuery } from "../../../generated/dashboard/graphqlSchema";
+import { KeyValueTableSkeletonLoader } from "../../../common/ui-components";
+import EmbeddableFlowDemo from "../EmbeddableFlowDemo";
+import NotFound from "../../../errors/components/NotFound";
+
+interface PaymentEmbeddableFlowDemoProps {
+  match: {
+    params: {
+      id: string;
+    };
+  };
+}
+
+function PaymentEmbeddableFlowDemo({
+  match: {
+    params: { id },
+  },
+}: PaymentEmbeddableFlowDemoProps) {
+  const { data, loading, error } = usePaymentEmbeddableFlowDemoQuery({
+    variables: {
+      id,
+    },
+  });
+
+  if (loading && !data?.paymentFlow) {
+    return (
+      <div className="pt-8">
+        <KeyValueTableSkeletonLoader />
+      </div>
+    );
+  }
+
+  if (error || !data?.paymentFlow) {
+    return <NotFound message="Error Loading Payment Flow" />;
+  }
+
+  const { clientToken } = data.paymentFlow;
+
+  return <EmbeddableFlowDemo clientToken={clientToken} />;
+}
+
+export default PaymentEmbeddableFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/PaymentEmbeddableFlowDemo.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/CreatePaymentFlowForm.tsx ---
+import React, { useRef } from "react";
+import { Field, Form, Formik, FormikProps } from "formik";
+import * as yup from "yup";
+import {
+  DirectionEnum,
+  PaymentFlow,
+  useCreatePaymentFlowMutation,
+  ExistingExternalAccountsFilterEnum,
+  ExternalAccountCollectionEnum,
+} from "../../../generated/dashboard/graphqlSchema";
+import { Button, FieldGroup, Label } from "../../../common/ui-components";
+import { isChecked } from "../../../app/utilities/CheckboxUtils";
+import {
+  FormikCheckboxField,
+  FormikDatePicker,
+  FormikErrorMessage,
+  FormikInputField,
+  FormikSelectField,
+} from "../../../common/formik";
+import FormikCounterpartyAsyncSelect, {
+  CounterpartyOption,
+} from "../../../common/formik/FormikCounterpartyAsyncSelect";
+import useErrorBanner from "../../../common/utilities/useErrorBanner";
+import FormikInternalAccountAsyncSelect, {
+  InternalAccountOption,
+} from "../../../common/formik/FormikInternalAccountAsyncSelect";
+
+const DIRECTION_OPTIONS = [{ label: "Debit", value: DirectionEnum.Debit }];
+
+const EXISTING_EXTERNAL_ACCOUNTS_FILTER_OPTIONS = [
+  { label: "Verified", value: ExistingExternalAccountsFilterEnum.Verified },
+];
+
+const EXTERNAL_ACCOUNT_COLLECTION_OPTIONS = [
+  { label: "Enabled", value: ExternalAccountCollectionEnum.Enabled },
+  { label: "Disabled", value: ExternalAccountCollectionEnum.Disabled },
+];
+
+interface FormValues {
+  amount: string;
+  currency: string;
+  direction: DirectionEnum;
+  effectiveDateSelectionEnabled: boolean[];
+  dueDate: null | string;
+  counterparty?: CounterpartyOption;
+  internalAccount?: InternalAccountOption;
+  existingExternalAccountsFilter: null | ExistingExternalAccountsFilterEnum;
+  externalAccountCollection: ExternalAccountCollectionEnum;
+  filterCounterpartyExternalAccounts: boolean[];
+}
+
+interface CreatePaymentFlowFormProps {
+  onSuccess: (externalAcccountFlow: PaymentFlow) => void;
+}
+
+function CreatePaymentFlowForm({ onSuccess }: CreatePaymentFlowFormProps) {
+  const flashError = useErrorBanner();
+  const formikRef = useRef<FormikProps<FormValues>>(null);
+
+  const [createPaymentFlowMutation] = useCreatePaymentFlowMutation();
+
+  const initialValues = {
+    amount: "199",
+    currency: "USD",
+    direction: DirectionEnum.Debit,
+    effectiveDateSelectionEnabled: [false],
+    dueDate: null,
+    counterparty: undefined,
+    internalAccount: undefined,
+    externalAccountCollection: ExternalAccountCollectionEnum.Enabled,
+    existingExternalAccountsFilter: null,
+    filterCounterpartyExternalAccounts: [false],
+  };
+
+  const validate = yup.object().shape({
+    amount: yup.number().required("Amount is required"),
+    currency: yup.string().required("Currency is required"),
+    direction: yup.string().required("Direction is required"),
+    counterparty: yup.object().required("Counterparty must be selected"),
+    internalAccount: yup
+      .object()
+      .required("Originating account must be selected"),
+  });
+
+  const createPaymentFlow = async (formValues: FormValues) => {
+    const { counterparty, internalAccount } = formValues;
+
+    if (!counterparty) {
+      flashError("Counterparty is required.");
+      return;
+    }
+    if (!internalAccount) {
+      flashError("Originating account is required.");
+      return;
+    }
+
+    await createPaymentFlowMutation({
+      variables: {
+        input: {
+          input: {
+            amount: Number(formValues.amount),
+            currency: formValues.currency,
+            direction: formValues.direction,
+            effectiveDateSelectionEnabled: isChecked(
+              formValues.effectiveDateSelectionEnabled,
+            ),
+            dueDate: formValues.dueDate
+              ? new Date(formValues.dueDate).toISOString()
+              : null,
+            counterpartyId: counterparty.value,
+            originatingAccountId: internalAccount.value,
+            existingExternalAccountsFilter:
+              formValues.existingExternalAccountsFilter
+                ? formValues.existingExternalAccountsFilter
+                : null,
+            externalAccountCollection: formValues.externalAccountCollection,
+          },
+        },
+      },
+      onCompleted: (data) => {
+        const flow = data.createPaymentFlow?.paymentFlow;
+
+        if (!flow) {
+          const errorMsg = data.createPaymentFlow?.errors.join(",");
+          flashError(errorMsg || "Error creating PaymentFlow.");
+        } else {
+          onSuccess(flow);
+        }
+      },
+    });
+  };
+
+  return (
+    <Formik
+      initialValues={initialValues}
+      validateOnMount
+      onSubmit={createPaymentFlow}
+      innerRef={formikRef}
+      validationSchema={validate}
+    >
+      {({ isSubmitting, values, isValid }) => (
+        <Form className="flex flex-col space-y-6">
+          <div className="pb-1 text-base font-medium">Create PaymentFlow</div>
+          <FieldGroup>
+            <Label id="amount">Amount</Label>
+            <Field id="amount" name="amount" component={FormikInputField} />
+            <FormikErrorMessage name="amount" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="currency">Currency</Label>
+            <Field id="currency" name="currency" component={FormikInputField} />
+            <FormikErrorMessage name="currency" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="direction">Direction</Label>
+            <Field
+              id="direction"
+              name="direction"
+              component={FormikSelectField}
+              options={DIRECTION_OPTIONS}
+            />
+            <FormikErrorMessage name="direction" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label>Effective Date Selection Enabled</Label>
+            <Field
+              component={FormikCheckboxField}
+              type="checkbox"
+              value
+              name="effectiveDateSelectionEnabled"
+            />
+            <FormikErrorMessage name="effectiveDateSelectionEnabled" />
+          </FieldGroup>
+          <FieldGroup>
+            <Label>Due Date (requires Effective Date Selection Enabled)</Label>
+            <Field
+              component={FormikDatePicker}
+              name="dueDate"
+              minDate={new Date()}
+              disabled={!isChecked(values.effectiveDateSelectionEnabled)}
+            />
+            <FormikErrorMessage name="dueDate" />
+          </FieldGroup>
+          <FieldGroup>
+            <Label id="internalAccount">Originating Account</Label>
+            <FormikInternalAccountAsyncSelect />
+            <FormikErrorMessage name="internalAccount" />
+          </FieldGroup>
+          <FieldGroup>
+            <Label id="counterparty">Counterparty</Label>
+            <FormikCounterpartyAsyncSelect />
+            <FormikErrorMessage name="counterparty" />
+          </FieldGroup>
+          <FieldGroup>
+            <Label>Filter Counterparty External Accounts?</Label>
+            <Field
+              component={FormikCheckboxField}
+              type="checkbox"
+              value
+              name="filterCounterpartyExternalAccounts"
+            />
+            <FormikErrorMessage name="filterCounterpartyExternalAccounts" />
+          </FieldGroup>
+          {isChecked(values.filterCounterpartyExternalAccounts) && (
+            <FieldGroup>
+              <Label>
+                Existing External Accounts Filter (requires Filter Counterparty
+                External Accounts){" "}
+              </Label>
+              <Field
+                id="existingExternalAccountsFilter"
+                name="existingExternalAccountsFilter"
+                component={FormikSelectField}
+                options={EXISTING_EXTERNAL_ACCOUNTS_FILTER_OPTIONS}
+                disabled={!isChecked(values.filterCounterpartyExternalAccounts)}
+              />
+              <FormikErrorMessage name="existingExternalAccountsFilter" />
+            </FieldGroup>
+          )}
+          <FieldGroup>
+            <Label>External Account Collection</Label>
+            <Field
+              id="externalAccountCollection"
+              name="externalAccountCollection"
+              component={FormikSelectField}
+              options={EXTERNAL_ACCOUNT_COLLECTION_OPTIONS}
+            />
+            <FormikErrorMessage name="externalAccountCollection" />
+          </FieldGroup>
+
+          <div className="pt-2">
+            <Button
+              buttonType="primary"
+              isSubmit
+              disabled={!isValid || isSubmitting}
+            >
+              Create Payment Flow
+            </Button>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  );
+}
+
+export default CreatePaymentFlowForm;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/CreatePaymentFlowForm.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/PaymentFlowDemo.tsx ---
+import React from "react";
+import { Route, Switch } from "react-router";
+import { Heading } from "../../../common/ui-components";
+import CreateOrFindPaymentFlow from "./CreateOrFindPaymentFlow";
+import PaymentWorkflowDemo from "./PaymentEmbeddableFlowDemo";
+
+function PaymentFlowDemo() {
+  return (
+    <div>
+      <Heading level="h1">Pre-Built UIs Demo - Payment Flows</Heading>
+
+      <Switch>
+        <Route
+          exact
+          path="/workflows/demos/payment_flow"
+          component={CreateOrFindPaymentFlow}
+        />
+        <Route
+          exact
+          path="/workflows/demos/payment_flow/:id"
+          component={PaymentWorkflowDemo}
+        />
+      </Switch>
+    </div>
+  );
+}
+
+export default PaymentFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/payment_flow/PaymentFlowDemo.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/CreateAccountCollectionFlowForm.tsx ---
+import React, { useRef } from "react";
+import { Field, Form, Formik, FormikProps } from "formik";
+import * as yup from "yup";
+import {
+  AccountCollectionFlow,
+  PaymentTypeEnum,
+  ReceivingCountriesEnum,
+  useCreateAccountCollectionFlowMutation,
+} from "../../../generated/dashboard/graphqlSchema";
+import { Button, FieldGroup, Label } from "../../../common/ui-components";
+import { FormikErrorMessage, FormikSelectField } from "../../../common/formik";
+import FormikCounterpartyAsyncSelect, {
+  CounterpartyOption,
+} from "../../../common/formik/FormikCounterpartyAsyncSelect";
+import useErrorBanner from "../../../common/utilities/useErrorBanner";
+
+const PAYMENT_TYPE_OPTIONS = [
+  { label: "ACH", value: PaymentTypeEnum.Ach },
+  { label: "Wire", value: PaymentTypeEnum.Wire },
+  { label: "Check", value: PaymentTypeEnum.Check },
+];
+
+// TODO: (@sohdas) add { label: "United Kingdom", value: "GBR" }
+const RECEIVING_COUNTRY_OPTIONS = [
+  { label: "United States", value: "USA" },
+  { label: "Australia", value: "AUS" },
+  { label: "Belgium", value: "BEL" },
+  { label: "Canada", value: "CAN" },
+  { label: "Chile", value: "CHL" },
+  { label: "China", value: "CHN" },
+  { label: "Colombia", value: "COL" },
+  { label: "France", value: "FRA" },
+  { label: "Germany", value: "DEU" },
+  { label: "Hong Kong", value: "HKG" },
+  { label: "India", value: "IND" },
+  { label: "Ireland", value: "IRL" },
+  { label: "Italy", value: "ITA" },
+  { label: "Mexico", value: "MEX" },
+  { label: "Netherlands", value: "NLD" },
+  { label: "Peru", value: "PER" },
+  { label: "Spain", value: "ESP" },
+  { label: "United Kingdom", value: "GBR" },
+];
+interface FormValues {
+  counterparty?: CounterpartyOption;
+  paymentType: PaymentTypeEnum;
+  receivingCountry: ReceivingCountriesEnum;
+}
+
+interface CreateAccountCollectionFlowFormProps {
+  onSuccess: (accountCollectionFlow: AccountCollectionFlow) => void;
+}
+
+function CreateAccountCollectionFlowForm({
+  onSuccess,
+}: CreateAccountCollectionFlowFormProps) {
+  const flashError = useErrorBanner();
+  const formikRef = useRef<FormikProps<FormValues>>(null);
+
+  const [createAccountCollectionFlowMutation] =
+    useCreateAccountCollectionFlowMutation();
+
+  const initialValues = {
+    paymentType: PaymentTypeEnum.Ach as PaymentTypeEnum,
+    counterparty: undefined,
+    receivingCountry: ReceivingCountriesEnum.Usa as ReceivingCountriesEnum,
+  };
+
+  const validate = yup.object().shape({
+    paymentType: yup.string().required("Payment Type must be selected"),
+    counterparty: yup.object().required("Counterparty must be selected"),
+    receivingCountry: yup
+      .string()
+      .required("Receiving Country must be selected"),
+  });
+
+  const createAccountCollectionFlow = async (formValues: FormValues) => {
+    const { paymentType, counterparty, receivingCountry } = formValues;
+
+    if (!paymentType) {
+      flashError("Payment Type is required.");
+      return;
+    }
+
+    if (!counterparty) {
+      flashError("Counterparty is required.");
+      return;
+    }
+
+    if (!receivingCountry) {
+      flashError("Receiving Country is required.");
+      return;
+    }
+
+    await createAccountCollectionFlowMutation({
+      variables: {
+        input: {
+          input: {
+            counterpartyId: counterparty.value,
+            paymentTypes: [paymentType],
+            receivingCountries: [receivingCountry],
+          },
+        },
+      },
+      onCompleted: (data) => {
+        const flow = data.createAccountCollectionFlow?.accountCollectionFlow;
+
+        if (!flow) {
+          const errorMsg = data.createAccountCollectionFlow?.errors.join(",");
+          flashError(errorMsg || "Error creating AccountCollectionFlow.");
+        } else {
+          onSuccess(flow);
+        }
+      },
+    });
+  };
+
+  return (
+    <Formik
+      initialValues={initialValues}
+      validateOnMount
+      onSubmit={createAccountCollectionFlow}
+      innerRef={formikRef}
+      validationSchema={validate}
+    >
+      {({ isSubmitting, isValid }) => (
+        <Form className="flex flex-col space-y-6">
+          <div className="pb-1 text-base font-medium">
+            Create AccountCollectionFlow
+          </div>
+          <FieldGroup>
+            <Label id="paymentType">Payment Type</Label>
+            <Field
+              id="paymentType"
+              name="paymentType"
+              component={FormikSelectField}
+              options={PAYMENT_TYPE_OPTIONS}
+              closeMenuOnSelect
+            />
+            <FormikErrorMessage name="paymentType" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="receivingCountry">Receiving Country</Label>
+            <Field
+              id="receivingCountry"
+              name="receivingCountry"
+              component={FormikSelectField}
+              options={RECEIVING_COUNTRY_OPTIONS}
+              closeMenuOnSelect
+            />
+            <FormikErrorMessage name="receivingCountry" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="counterparty">Counterparty</Label>
+            <FormikCounterpartyAsyncSelect />
+            <FormikErrorMessage name="counterparty" />
+          </FieldGroup>
+
+          <div className="pt-2">
+            <Button
+              buttonType="primary"
+              isSubmit
+              disabled={!isValid || isSubmitting}
+            >
+              Create Account Collection Flow
+            </Button>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  );
+}
+
+export default CreateAccountCollectionFlowForm;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/CreateAccountCollectionFlowForm.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/CreateOrFindAccountCollectionFlow.tsx ---
+import React from "react";
+import { useHistory, useLocation } from "react-router-dom";
+import { AccountCollectionFlow } from "../../../generated/dashboard/graphqlSchema";
+import CreateAccountCollectionFlowForm from "./CreateAccountCollectionFlowForm";
+
+function CreateOrFindAccountCollectionFlow() {
+  const { pathname } = useLocation();
+  const history = useHistory();
+
+  return (
+    <div className="grid grid-cols-2 gap-4 pt-8">
+      <CreateAccountCollectionFlowForm
+        onSuccess={(accountCollectionFlow: AccountCollectionFlow) => {
+          history.push(`${pathname}/${accountCollectionFlow.id}`);
+        }}
+      />
+      <div>
+        {/* TODO(jlang):  Add Ability to enter AccountCollectionFlow#ID */}
+      </div>
+    </div>
+  );
+}
+
+export default CreateOrFindAccountCollectionFlow;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/CreateOrFindAccountCollectionFlow.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/AccountCollectionFlowDemo.tsx ---
+import React from "react";
+import { Route, Switch } from "react-router";
+import { Heading } from "../../../common/ui-components";
+import CreateOrFindAccountCollectionFlow from "./CreateOrFindAccountCollectionFlow";
+import AccountCollectionWorkflowDemo from "./AccountCollectionEmbeddableFlowDemo";
+
+function AccountCollectionFlowDemo() {
+  return (
+    <div>
+      <Heading level="h1">Pre-Built UIs Demo - Account Collection</Heading>
+
+      <Switch>
+        <Route
+          exact
+          path="/workflows/demos/account_collection_flow"
+          component={CreateOrFindAccountCollectionFlow}
+        />
+        <Route
+          exact
+          path="/workflows/demos/account_collection_flow/:id"
+          component={AccountCollectionWorkflowDemo}
+        />
+      </Switch>
+    </div>
+  );
+}
+
+export default AccountCollectionFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/AccountCollectionFlowDemo.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/AccountCollectionEmbeddableFlowDemo.tsx ---
+import React from "react";
+import { useAccountCollectionEmbeddableFlowDemoQuery } from "../../../generated/dashboard/graphqlSchema";
+import { KeyValueTableSkeletonLoader } from "../../../common/ui-components";
+import EmbeddableFlowDemo from "../EmbeddableFlowDemo";
+import NotFound from "../../../errors/components/NotFound";
+
+interface AccountCollectionEmbeddableFlowDemoProps {
+  match: {
+    params: {
+      id: string;
+    };
+  };
+}
+
+function AccountCollectionEmbeddableFlowDemo({
+  match: {
+    params: { id },
+  },
+}: AccountCollectionEmbeddableFlowDemoProps) {
+  const { data, loading, error } = useAccountCollectionEmbeddableFlowDemoQuery({
+    variables: {
+      id,
+    },
+  });
+
+  if (loading && !data?.accountCollectionFlow) {
+    return (
+      <div className="pt-8">
+        <KeyValueTableSkeletonLoader />
+      </div>
+    );
+  }
+
+  if (error || !data?.accountCollectionFlow) {
+    return <NotFound message="Error Loading Account Collection Flow" />;
+  }
+
+  const { clientToken } = data.accountCollectionFlow;
+
+  return <EmbeddableFlowDemo clientToken={clientToken} />;
+}
+
+export default AccountCollectionEmbeddableFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/account_collection_flow/AccountCollectionEmbeddableFlowDemo.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/UserOnboardingFlowDemo.tsx ---
+import React from "react";
+import { Route, Switch } from "react-router";
+import { Heading } from "../../../common/ui-components";
+import CreateOrFindUserOnboardingFlow from "./CreateOrFindUserOnboardingFlow";
+import UserOnboardingEmbeddableFlowDemo from "./UserOnboardingEmbeddableFlowDemo";
+
+function UserOnboardingFlowDemo() {
+  return (
+    <div>
+      <Heading level="h1">Pre-Built UIs Demo - User Onboarding Flows</Heading>
+
+      <Switch>
+        <Route
+          exact
+          path="/workflows/demos/user_onboarding_flow"
+          component={CreateOrFindUserOnboardingFlow}
+        />
+        <Route
+          exact
+          path="/workflows/demos/user_onboarding_flow/:id"
+          component={UserOnboardingEmbeddableFlowDemo}
+        />
+      </Switch>
+    </div>
+  );
+}
+
+export default UserOnboardingFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/UserOnboardingFlowDemo.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/CreateOrFindUserOnboardingFlow.tsx ---
+import React from "react";
+import { useHistory, useLocation } from "react-router-dom";
+import { UserOnboardingFlow } from "../../../generated/dashboard/graphqlSchema";
+import CreateUserOnboardingFlowForm from "./CreateUserOnboardingFlowForm";
+
+function CreateOrFindUserOnboardingFlow() {
+  const { pathname } = useLocation();
+  const history = useHistory();
+
+  return (
+    <div className="grid grid-cols-2 gap-4 pt-8">
+      <CreateUserOnboardingFlowForm
+        onSuccess={(userOnboardingFlow: UserOnboardingFlow) => {
+          history.push(`${pathname}/${userOnboardingFlow.id}`);
+        }}
+      />
+      <div>
+        {/* TODO(jlang):  Add Ability to enter UserOnboardingFlow#ID */}
+      </div>
+    </div>
+  );
+}
+
+export default CreateOrFindUserOnboardingFlow;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/CreateOrFindUserOnboardingFlow.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/CreateUserOnboardingFlowForm.tsx ---
+import React, { useRef } from "react";
+import { Form, Formik, FormikProps } from "formik";
+import * as yup from "yup";
+import {
+  useCreateUserOnboardingFlowMutation,
+  UserOnboardingFlow,
+} from "../../../generated/dashboard/graphqlSchema";
+import { Button, FieldGroup, Label } from "../../../common/ui-components";
+import { FormikErrorMessage } from "../../../common/formik";
+import FormikCounterpartyAsyncSelect, {
+  CounterpartyOption,
+} from "../../../common/formik/FormikCounterpartyAsyncSelect";
+import FormikFlowAliasAsyncSelect, {
+  FlowAliasOption,
+} from "../../../common/formik/FormikFlowAliasAsyncSelect";
+import useErrorBanner from "../../../common/utilities/useErrorBanner";
+
+interface FormValues {
+  counterparty?: CounterpartyOption;
+  flowAlias?: FlowAliasOption;
+}
+
+interface CreateUserOnboardingFlowFormProps {
+  onSuccess: (userOnboardingFlow: UserOnboardingFlow) => void;
+}
+
+function CreateUserOnboardingFlowForm({
+  onSuccess,
+}: CreateUserOnboardingFlowFormProps) {
+  const flashError = useErrorBanner();
+  const formikRef = useRef<FormikProps<FormValues>>(null);
+
+  const [createUserOnboardingFlowMutation] =
+    useCreateUserOnboardingFlowMutation();
+
+  const initialValues = {
+    flowAlias: undefined,
+    counterparty: undefined,
+  };
+
+  const validate = yup.object().shape({
+    flowAlias: yup.object().required("Flow alias must be selected"),
+  });
+
+  const createUserOnboardingFlow = async (formValues: FormValues) => {
+    const { flowAlias, counterparty } = formValues;
+
+    if (!flowAlias) {
+      flashError("Flow alias is required.");
+      return;
+    }
+
+    await createUserOnboardingFlowMutation({
+      variables: {
+        input: {
+          input: {
+            flowAlias: flowAlias.value,
+            counterpartyId: counterparty?.value,
+          },
+        },
+      },
+      onCompleted: (data) => {
+        const userOnboardingFlow =
+          data.createUserOnboardingFlow?.userOnboardingFlow;
+
+        if (!userOnboardingFlow) {
+          const errorMsg = data.createUserOnboardingFlow?.errors.join(",");
+          flashError(errorMsg || "Error creating User Onboarding Flow.");
+        } else {
+          onSuccess(userOnboardingFlow);
+        }
+      },
+    });
+  };
+
+  return (
+    <Formik
+      initialValues={initialValues}
+      validateOnMount
+      onSubmit={createUserOnboardingFlow}
+      innerRef={formikRef}
+      validationSchema={validate}
+    >
+      {({ isSubmitting, isValid }) => (
+        <Form className="flex flex-col space-y-6">
+          <div className="pb-1 text-base font-medium">
+            Create User Onboarding Flow
+          </div>
+
+          <FieldGroup>
+            <Label id="flowAlias">Flow Alias</Label>
+            <FormikFlowAliasAsyncSelect />
+            <FormikErrorMessage name="flowAlias" />
+          </FieldGroup>
+
+          <FieldGroup>
+            <Label id="counterparty">Counterparty</Label>
+            <FormikCounterpartyAsyncSelect />
+            <FormikErrorMessage name="counterparty" />
+          </FieldGroup>
+
+          <div className="pt-2">
+            <Button
+              buttonType="primary"
+              isSubmit
+              disabled={!isValid || isSubmitting}
+            >
+              Create User Onboarding Flow
+            </Button>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  );
+}
+
+export default CreateUserOnboardingFlowForm;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/CreateUserOnboardingFlowForm.tsx ---
+
+--- Start of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/UserOnboardingEmbeddableFlowDemo.tsx ---
+import React from "react";
+import { useUserOnboardingEmbeddableFlowDemoQuery } from "../../../generated/dashboard/graphqlSchema";
+import { KeyValueTableSkeletonLoader } from "../../../common/ui-components";
+import EmbeddableFlowDemo from "../EmbeddableFlowDemo";
+import NotFound from "../../../errors/components/NotFound";
+
+interface UserOnboardingEmbeddableFlowDemoProps {
+  match: {
+    params: {
+      id: string;
+    };
+  };
+}
+
+function UserOnboardingEmbeddableFlowDemo({
+  match: {
+    params: { id },
+  },
+}: UserOnboardingEmbeddableFlowDemoProps) {
+  const { data, loading, error } = useUserOnboardingEmbeddableFlowDemoQuery({
+    variables: {
+      id,
+    },
+  });
+
+  if (loading && !data?.userOnboardingFlow) {
+    return (
+      <div className="pt-8">
+        <KeyValueTableSkeletonLoader />
+      </div>
+    );
+  }
+
+  if (error || !data?.userOnboardingFlow) {
+    return <NotFound message="Error loading User Onboarding Flow" />;
+  }
+
+  const { clientToken } = data.userOnboardingFlow;
+
+  return <EmbeddableFlowDemo clientToken={clientToken} />;
+}
+
+export default UserOnboardingEmbeddableFlowDemo;
+
+--- End of: /mnt/chromeos/MyFiles/website /webpack---platform/app/javascript/src/workflows/demo/user_onboarding_flow/UserOnboardingEmbeddableFlowDemo.tsx ---

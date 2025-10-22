@@ -1,0 +1,68 @@
+import React, { useState } from "react";
+import { parse, stringify } from "../../common/utilities/queryString";
+import PartnerSearchesHome from "./PartnerSearchesHome";
+import PartnersHome from "./PartnersHome";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+const PARTNER_SEARCHES = "partner_searches";
+const ONBOARDING_PARTNERS = "onboarding_partners";
+
+const initialTab = (): string => {
+  const defaultTab = PARTNER_SEARCHES;
+  let { tab } = parse(window.location.search);
+
+  if (
+    typeof tab !== "string" ||
+    ![PARTNER_SEARCHES, ONBOARDING_PARTNERS].includes(tab)
+  ) {
+    tab = defaultTab;
+  }
+
+  return tab;
+};
+
+function PartnerAdminContainer() {
+  const [selectedTab, setSelectedTab] = useState(initialTab());
+
+  const renderTab = () => {
+    let content: JSX.Element | null = null;
+    switch (selectedTab) {
+      case PARTNER_SEARCHES:
+        content = <PartnerSearchesHome />;
+        break;
+      case ONBOARDING_PARTNERS:
+        content = <PartnersHome />;
+        break;
+      default:
+        content = null;
+    }
+    return content;
+  };
+
+  const updateQueryString = (tab: string) => {
+    const params = {
+      tab,
+    };
+    window.history.replaceState(null, "", `?${stringify(params)}`);
+  };
+
+  return (
+    <PageHeader
+      currentSection={selectedTab}
+      hideBreadCrumbs
+      title="Partner Tools"
+      sections={{
+        [PARTNER_SEARCHES]: "Partner Searches",
+        [ONBOARDING_PARTNERS]: "Onboarding Partners",
+      }}
+      setCurrentSection={(tab: string) => {
+        setSelectedTab(tab);
+        updateQueryString(tab);
+      }}
+    >
+      {renderTab()}
+    </PageHeader>
+  );
+}
+
+export default PartnerAdminContainer;

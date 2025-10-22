@@ -1,0 +1,23 @@
+import React from "react";
+import ComplianceKybRuleForm from "../components/ComplianceKybRuleForm";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+interface EditComplianceKybRuleProps {
+  match: { params: { complianceRuleId: string } };
+}
+
+function EditComplianceKybRule({
+  match: {
+    params: { complianceRuleId },
+  },
+}: EditComplianceKybRuleProps) {
+  return (
+    <PageHeader hideBreadCrumbs title="Update KYB Rule">
+      <div className="max-w-2xl">
+        <ComplianceKybRuleForm isEditForm id={complianceRuleId} />
+      </div>
+    </PageHeader>
+  );
+}
+
+export default EditComplianceKybRule;

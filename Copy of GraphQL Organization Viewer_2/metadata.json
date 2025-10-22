@@ -1,0 +1,11 @@
+{
+  "name": "GraphQL Organization Viewer",
+  "description": "A simple application to view organizations from a GraphQL API.",
+  "tags": [
+    "graphql",
+    "apollo",
+    "react",
+    "typescript"
+  ],
+  "requestFramePermissions": []
+}

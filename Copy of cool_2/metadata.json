@@ -1,0 +1,6 @@
+{
+  "name": "cool",
+  "description": "Access Gemini models with the @google/genai SDK",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

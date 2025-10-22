@@ -1,0 +1,5 @@
+{
+  "name": "AI Genesis: Content & App Creator",
+  "description": "Generate conversations and app ideas with Gemini AI and save them directly to your Google Drive. Simply provide your Drive access token to get started.",
+  "requestFramePermissions": []
+}

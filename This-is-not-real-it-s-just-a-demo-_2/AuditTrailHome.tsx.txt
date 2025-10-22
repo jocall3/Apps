@@ -1,0 +1,129 @@
+import React, { useState } from "react";
+import {
+  useAuditRecordsHomeQuery,
+  TimeFormatEnum,
+  TimeUnitEnum,
+} from "../../generated/dashboard/graphqlSchema";
+
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import { dateSearchMapper } from "../components/search/DateSearch";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import { DateTime } from "../../common/ui-components";
+import { ExportDataParams } from "../components/ExportDataButton";
+import {
+  AuditTrailQueryFilter,
+  getAuditTrailSearchComponents,
+} from "../../common/search_components/auditTrailSearchComponents";
+import { AUDIT_RECORD } from "../../generated/dashboard/types/resources";
+import {
+  extractExactMatchString,
+  extractFuzzyMatchString,
+} from "../utilities/FuzzyMatchUtils";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+import ArchivedRecordsBanner from "../components/exporting/ArchivedRecordsBanner";
+import { useReadLiveMode } from "~/common/utilities/useReadLiveMode";
+
+const STYLE_MAPPING = {
+  entityId: "table-entry-wide table-entry-hide-small",
+};
+
+function AuditTrailHome() {
+  const isLiveMode = useReadLiveMode();
+  const { loading, data, error, refetch } = useAuditRecordsHomeQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+    },
+  });
+
+  const [actor, setActor] = useState<Record<string, string>>({});
+
+  const auditRecords =
+    loading || !data || error
+      ? []
+      : data.auditRecords.edges.map(({ node }) => ({
+          ...node,
+          source: node.actorName,
+          eventTime: <DateTime timestamp={node.eventTime} />,
+        }));
+
+  const exportDataParams: ExportDataParams = {
+    params: {
+      actor_id: actor.actorId,
+      actor_type: actor.actorType,
+    },
+  };
+
+  type RefetchOptions = {
+    cursorPaginationParams: CursorPaginationInput;
+    query: AuditTrailQueryFilter;
+  };
+
+  const actorData = (query: AuditTrailQueryFilter) => ({
+    actorType: query.actor_type || "",
+    actorId: query.actor_id || "",
+  });
+
+  const handleRefetch = async (options: RefetchOptions) => {
+    const { cursorPaginationParams, query } = options;
+    // Save the current actor for csv exports
+    const newActor = actorData(query);
+    setActor(newActor);
+    const eventName = query?.event_name;
+    await refetch({
+      eventName: extractExactMatchString(eventName),
+      fuzzyEventName: extractFuzzyMatchString(eventName),
+      eventTime: dateSearchMapper(query?.event_time),
+      entityId: query?.entity_id?.trim(),
+      entityType: query?.entity_type,
+      ...newActor,
+      ...cursorPaginationParams,
+    });
+  };
+
+  const searchComponents = getAuditTrailSearchComponents(actor);
+
+  return (
+    <PageHeader hideBreadCrumbs title="Audit Trail">
+      {!loading && (
+        <ArchivedRecordsBanner
+          liveMode={isLiveMode}
+          resourceType="AuditRecord"
+        />
+      )}
+      <EntityTableView
+        data={auditRecords}
+        loading={loading}
+        dataMapping={{
+          prettyEvent: "Event",
+          prettyEventName: "Event Name",
+          eventTime: "Time",
+          source: "Source",
+          ipAddress: "IP Address",
+          geoLocation: "Location",
+        }}
+        styleMapping={STYLE_MAPPING}
+        defaultSearchComponents={searchComponents.defaultComponents}
+        additionalSearchComponents={searchComponents.additionalComponents}
+        onQueryArgChange={handleRefetch}
+        cursorPagination={data?.auditRecords?.pageInfo}
+        horizontalDefaultSearchComponents
+        customizableColumns
+        resource={AUDIT_RECORD}
+        enableExportData
+        exportDataParams={exportDataParams}
+        initialQuery={{
+          event_time: {
+            inTheLast: { unit: TimeUnitEnum.Weeks, amount: "1" },
+            format: TimeFormatEnum.Duration,
+          },
+        }}
+        disableMetadata
+      />
+    </PageHeader>
+  );
+}
+
+export default AuditTrailHome;

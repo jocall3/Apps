@@ -1,0 +1,29 @@
+.webhook-view-events {
+  padding-bottom: 10px;
+
+  .header {
+    font-weight: bold;
+  }
+
+  .events {
+    padding-left: 10px;
+
+    .event {
+      padding-left: 5px;
+    }
+  }
+}
+
+.webhook-view-events:last-child {
+  padding-bottom: 0;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: none;
+}

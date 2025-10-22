@@ -1,0 +1,76 @@
+$form-width: 285px;
+
+#auth-root {
+  .application-content {
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  .auth-form {
+    padding: 36px 0 48px 0;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    width: 353px;
+
+    @apply bg-gray-25;
+
+    .form-group {
+      width: $form-width;
+    }
+
+    .btn-submit {
+      width: $form-width;
+    }
+
+    .reset-link {
+      margin-top: 16px;
+      font-size: 13px;
+      font-weight: 500;
+
+      @apply text-blue-500;
+    }
+
+    .auth-error {
+      width: $form-width;
+      font-size: 13px;
+      font-weight: 500;
+      margin-top: 16px;
+
+      @apply text-red-400;
+    }
+
+    .auth-prompt {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 16px;
+
+      @apply text-gray-800;
+    }
+  }
+
+  .form-row-password-requirement {
+    margin-bottom: 8px;
+    align-items: center;
+    font-size: 15px;
+
+    &:last-child {
+      margin-bottom: 16px;
+    }
+
+    svg + div {
+      margin-left: 8px;
+    }
+
+    .password-requirement-unmet {
+      @apply text-gray-200;
+    }
+  }
+}

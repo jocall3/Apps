@@ -1,0 +1,5 @@
+{
+  "name": "Recursive PDF Summarizer (CLI Tool)",
+  "description": "A command-line tool that recursively processes PDF files from a selected directory, generating a summary for each one using the Gemini API.",
+  "requestFramePermissions": []
+}

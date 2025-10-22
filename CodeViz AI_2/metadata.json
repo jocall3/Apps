@@ -1,0 +1,5 @@
+{
+  "name": "CodeViz AI",
+  "description": "A web application to visualize code repositories and analyze file dependencies using AI.",
+  "requestFramePermissions": []
+}

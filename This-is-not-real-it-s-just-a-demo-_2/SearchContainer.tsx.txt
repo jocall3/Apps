@@ -1,0 +1,341 @@
+import React, { Dispatch, SetStateAction, useCallback, useState } from "react";
+import isEmpty from "lodash/isEmpty";
+import { cn } from "~/common/utilities/cn";
+import ColumnSelectorDropdown, {
+  Column,
+} from "../components/ColumnSelectorDropdown";
+import { Button, Icon } from "../../common/ui-components";
+import {
+  DisplayColumn,
+  ExportObjectEnum,
+  ResourceEnum,
+} from "../../generated/dashboard/graphqlSchema";
+import { SearchComponent } from "../../common/search_components/searchComponentsHelper";
+import { ResourcesEnum } from "../../generated/dashboard/types/resources";
+import FilterArea from "../components/filter/FilterArea";
+import { ExportDataParams } from "../components/ExportDataButton";
+import { FilterType } from "../components/filter/util";
+import ButtonTextSearch from "../components/search/ButtonTextSearch";
+import MetadataSearch from "../components/search/MetadataSearch";
+import TextSearch from "../components/search/TextSearch";
+import AmountSearch from "../components/search/AmountSearch";
+import AutosuggestTextSearch from "../components/search/AutosuggestTextSearch";
+
+interface ColumnSelectorButtonProps {
+  /** When `true`, adds a "Customize" button that allows users to adjust which table columns are displayed. */
+  customizableColumns?: boolean;
+  /** When `true`, metadata keys don't appear in the "Customize" dropdown. */
+  disableMetadata?: boolean;
+  /** Non-metadata columns to display within the "Customize" dropdown. */
+  displayColumns?: Array<DisplayColumn | Column>;
+  /** When `true`, disables the "Customize" button for custom columns. */
+  loading?: boolean;
+  /** Function that runs on column selection change. */
+  onColumnSelectionChange?: (change: Record<string, string[]>) => void;
+  /** Object types that search container can filter on.
+   * Corresponds to our rails models such as PaymentOrder (`payment_order.rb`) or LedgerAccount (`ledger_account.rb`).
+   */
+  resource?: ResourcesEnum;
+  /** Determines which columns are selected in "Customize" dropdown.
+   * Corresponds to the `id`s within `DisplayColumns`.
+   */
+  selectedColumns?: Array<string>;
+  /** Determines which metadata columns are selected in "Customize" dropdown. */
+  selectedMetadataColumns?: Array<string>;
+}
+
+/** Builds out the "Customize" button found within `SearchContainer`. */
+export function ColumnSelectorButton({
+  customizableColumns,
+  disableMetadata,
+  displayColumns = [],
+  hasFirstTitle,
+  loading,
+  onColumnSelectionChange = () => {},
+  resource,
+  selectedColumns,
+  selectedMetadataColumns,
+}: ColumnSelectorButtonProps & { hasFirstTitle: boolean }) {
+  if (!customizableColumns) {
+    return null;
+  }
+
+  return (
+    <div
+      className={cn("fields-container mb-4 flex flex-col", {
+        "gap-2": hasFirstTitle,
+      })}
+    >
+      {loading ? (
+        <>
+          <div className="form-label-container flex items-end justify-between">
+            {hasFirstTitle && <br />}
+          </div>
+          <Button disabled>
+            <Icon
+              className="text-gray-600"
+              iconName="table"
+              color="currentColor"
+            />
+          </Button>
+        </>
+      ) : (
+        <>
+          <div
+            className={cn(
+              "form-label-container flex items-end justify-between",
+              { "mt-5": hasFirstTitle },
+            )}
+          />
+          <ColumnSelectorDropdown
+            displayColumns={displayColumns}
+            onColumnSelectionChange={onColumnSelectionChange}
+            selectedColumns={selectedColumns}
+            selectedMetadataColumns={selectedMetadataColumns}
+            resource={resource}
+            disableMetadata={disableMetadata}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+function debounceQuery(component: React.JSXElementConstructor<unknown>) {
+  return [
+    TextSearch,
+    ButtonTextSearch,
+    AmountSearch,
+    MetadataSearch,
+    AutosuggestTextSearch,
+  ].some(
+    // stephane-mt: As far as I know this is the best way to compare two uninstantiated
+    // react components. The stringified function is the code of the function itself, so this
+    // should be pretty safe.
+    (c) => c.toString() === component.toString(),
+  );
+}
+
+function createSearchComponents(
+  input: Array<SearchComponent>,
+  query: Record<string, unknown>,
+  updateQuery: (
+    input: Record<string, unknown>,
+    debounceQuery?: boolean,
+  ) => void,
+) {
+  return input.map(({ field, component: Component, ...options }) => (
+    <Component
+      key={field}
+      {...options}
+      field={field}
+      query={query}
+      updateQuery={(newQuery: Record<string, unknown>) =>
+        updateQuery(newQuery, debounceQuery(Component))
+      }
+    />
+  ));
+}
+
+export interface SearchContainerProps extends ColumnSelectorButtonProps {
+  /** Components to appear after user clicks "Filter" button within a panel.
+   *
+   * Hidden by default.
+   */
+  additionalSearchComponents?: Array<SearchComponent>;
+  /** When `true`, shows the filters area without the "Filter" button toggle. `false` by default. */
+  alwaysVisible?: boolean;
+  /** Appears to the right of the `defaultSearchComponents` and the Filter button.
+   * Will appear below the filter button when there isn't enough room.
+   */
+  children?: React.ReactNode;
+  /** Components that appear alongside the "Filter" button. */
+  defaultSearchComponents?: Array<SearchComponent>;
+  /** Passes data parameters to `<ExportDataButton>` */
+  exportDataParams?: ExportDataParams;
+  /** When `true`, switches the search components from `flex-col` to `flex-row`. */
+  horizontalDefaultSearchComponents?: boolean;
+  /** When true, displays additionalSearchComponents on first load to the user. */
+  initialShowSearchArea?: boolean;
+  /** When passed, displays new filter designs. */
+  filters?: FilterType[];
+  /** An object representing parsed query parameters.
+   *
+   * Passes this object into filter components to they can render values to the user. */
+  query?: Record<string, unknown>;
+  /** Called whenever filters are changed. Re-runs the GraphQL request. */
+  updateQuery?: (input: Record<string, unknown>) => void;
+  /** When true, renders a button to enable data export to the user. */
+  enableExportData?: boolean;
+  /** Flag to enable the new filter UI */
+  enableNewFilters?: boolean;
+  /** Used to indicate when the list of available filters is loading. */
+  filtersLoading?: boolean;
+  /** Mapping function to convert the legacy filter format to the new format */
+  legacyQueryToFilters?: (
+    query: Record<string, unknown>,
+  ) => Record<string, unknown>;
+  /** Mapping function to convert the new filter format to the old format (for CSV exports) */
+  filtersToLegacyFormat?: (
+    query: Record<string, unknown>,
+  ) => Record<string, unknown>;
+  filterIdsToRemove?: string[];
+  fullWidth?: boolean;
+  /** Tracks the number of active filters. Propagates filter count upward from FilterArea to the EntityTableView */
+  setAppliedFiltersCount?: Dispatch<SetStateAction<number>>;
+}
+
+/** Provides a search and filter experience that appears on top of tables within `EntityTableView`. */
+function SearchContainer({
+  additionalSearchComponents = [],
+  alwaysVisible,
+  children,
+  customizableColumns,
+  defaultSearchComponents = [],
+  disableMetadata,
+  displayColumns,
+  enableExportData = false,
+  enableNewFilters,
+  exportDataParams,
+  filters,
+  filterIdsToRemove,
+  filtersLoading,
+  filtersToLegacyFormat,
+  fullWidth,
+  horizontalDefaultSearchComponents,
+  initialShowSearchArea,
+  legacyQueryToFilters,
+  loading,
+  onColumnSelectionChange,
+  query,
+  resource,
+  selectedColumns,
+  selectedMetadataColumns,
+  setAppliedFiltersCount = () => {},
+  updateQuery,
+}: SearchContainerProps) {
+  let additionalSearchArea;
+  let defaultSearchComponentsArea;
+
+  const [showSearchArea, setShowSearchArea] = useState(
+    alwaysVisible || initialShowSearchArea || false,
+  );
+
+  const onFilterClick = useCallback(() => {
+    setShowSearchArea((previousValue) => !previousValue);
+  }, []);
+
+  const hasFirstTitle =
+    !!defaultSearchComponents.length &&
+    !!(
+      defaultSearchComponents[0].includeTopFilterMargin ||
+      defaultSearchComponents[0].label
+    );
+
+  const filterButton = alwaysVisible ? null : (
+    <div
+      className={cn("fields-container mb-4 flex flex-col", {
+        "gap-2": hasFirstTitle,
+      })}
+    >
+      <div
+        className={cn("form-label-container flex items-end justify-between", {
+          "mt-5": hasFirstTitle,
+        })}
+      />
+      <Button onClick={onFilterClick}>
+        <Icon
+          className="text-gray-600"
+          iconName="filter_list"
+          color="currentColor"
+        />
+        {showSearchArea ? "Hide" : "Filter"}
+      </Button>
+    </div>
+  );
+
+  if (!isEmpty(defaultSearchComponents)) {
+    defaultSearchComponentsArea = (
+      <div
+        className={cn(
+          "fields-container mb-4 flex gap-2",
+          horizontalDefaultSearchComponents ? "flex-row" : "flex-col",
+        )}
+      >
+        {query &&
+          updateQuery &&
+          createSearchComponents(defaultSearchComponents, query, updateQuery)}
+      </div>
+    );
+  }
+
+  if (!isEmpty(additionalSearchComponents)) {
+    additionalSearchArea = (
+      <div className="search-filters-container mb-4 flex flex-wrap gap-x-4 gap-y-6 rounded-md border border-alpha-black-100 bg-gray-25 px-6 py-4">
+        {query &&
+          updateQuery &&
+          createSearchComponents(
+            additionalSearchComponents,
+            query,
+            updateQuery,
+          )}
+      </div>
+    );
+  }
+
+  return enableNewFilters && resource ? (
+    <FilterArea
+      key={`${resource}Filters`}
+      // TODO(stephane-mt): remove this case by changing the type of
+      // `resource` to the graphql generated `ResourceEnum`
+      filterName={resource as ResourceEnum}
+      filters={filters}
+      filtersLoading={filtersLoading}
+      columnSelectorDropdownProps={{
+        disableMetadata,
+        displayColumns,
+        onColumnSelectionChange,
+        resource,
+        displayColumnsLoading: loading,
+        selectedColumns,
+        selectedMetadataColumns,
+      }}
+      handleRefetch={updateQuery}
+      exportDataButtonProps={{
+        exportableType: resource as ExportObjectEnum,
+        exportDataParams,
+      }}
+      legacyQueryToFilters={legacyQueryToFilters}
+      filtersToLegacyFormat={filtersToLegacyFormat}
+      customizableColumns={customizableColumns}
+      enableExportData={enableExportData}
+      filterIdsToRemove={filterIdsToRemove}
+      fullWidth={fullWidth}
+      setAppliedFiltersCount={setAppliedFiltersCount}
+    />
+  ) : (
+    <div>
+      <div className="flex flex-wrap justify-between gap-4">
+        <div className="flex flex-wrap items-start gap-4">
+          {defaultSearchComponentsArea}
+          {!isEmpty(additionalSearchComponents) && filterButton}
+          <ColumnSelectorButton
+            customizableColumns={customizableColumns}
+            disableMetadata={disableMetadata}
+            displayColumns={displayColumns}
+            hasFirstTitle={hasFirstTitle}
+            loading={loading}
+            onColumnSelectionChange={onColumnSelectionChange}
+            resource={resource}
+            selectedColumns={selectedColumns}
+            selectedMetadataColumns={selectedMetadataColumns}
+          />
+        </div>
+        {children}
+      </div>
+      {showSearchArea && additionalSearchArea}
+    </div>
+  );
+}
+
+export default SearchContainer;

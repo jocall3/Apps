@@ -1,0 +1,7 @@
+{
+  "name": "DevCore AI Toolkit",
+  "description": "A supercharged, secure, client-side toolkit for modern developers, powered by Gemini. It runs entirely in your browser, keeping your code, data, and API keys private and secure on your local machine.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

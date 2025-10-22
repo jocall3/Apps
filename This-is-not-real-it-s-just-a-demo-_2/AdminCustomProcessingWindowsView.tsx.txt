@@ -1,0 +1,58 @@
+import React from "react";
+import {
+  MTContainer,
+  IndexTable,
+  DateTime,
+  Heading,
+} from "../../common/ui-components";
+import { useAdminOrganizationCustomProcessingWindowsQuery } from "../../generated/dashboard/graphqlSchema";
+
+const CUSTOM_WINDOWS_DATA_MAPPING = {
+  vendor: "Vendor Name",
+  scheduleId: "Payment Type",
+  cutoffTime: "Cutoff Time",
+  timeZone: "Time Zone",
+  createdAt: "Created At",
+};
+
+interface AdminCustomProcessingWindowsViewProps {
+  organizationId: string;
+}
+
+function AdminCustomProcessingWindowsView({
+  organizationId,
+}: AdminCustomProcessingWindowsViewProps) {
+  const { data, loading, error } =
+    useAdminOrganizationCustomProcessingWindowsQuery({
+      variables: {
+        organizationId,
+      },
+    });
+  const customProcessingWindows =
+    loading || !data || error
+      ? []
+      : data.adminOrganizationCustomProcessingWindows.edges.map(({ node }) => ({
+          createdAt: <DateTime timestamp={node.createdAt} />,
+          vendor: node.vendor.name,
+          timeZone: node.vendor.timeZone,
+          scheduleId: node.configId,
+          cutoffTime: node.cutoffTime,
+        }));
+
+  return (
+    <MTContainer>
+      <Heading className="mb-4 border-b border-gray-100 pb-4" level="h3">
+        Custom Processing Windows
+      </Heading>
+      <IndexTable
+        dataMapping={CUSTOM_WINDOWS_DATA_MAPPING}
+        data={customProcessingWindows}
+        styleMapping={{
+          paymentType: "table-entry-narrow",
+        }}
+      />
+    </MTContainer>
+  );
+}
+
+export default AdminCustomProcessingWindowsView;

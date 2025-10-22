@@ -1,0 +1,99 @@
+import React from "react";
+import {
+  TimeFormatEnum,
+  TimeUnitEnum,
+  useEventsHomeQuery,
+} from "../../generated/dashboard/graphqlSchema";
+
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import { dateSearchMapper } from "../components/search/DateSearch";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import { DateTime } from "../../common/ui-components";
+import {
+  EventQueryFilter,
+  getEventSearchComponents,
+} from "../../common/search_components/eventSearchComponents";
+import { EVENT } from "../../generated/dashboard/types/resources";
+import ArchivedRecordsBanner from "../components/exporting/ArchivedRecordsBanner";
+
+const MAPPING = {
+  eventName: "Event",
+  createdAt: "Timestamp",
+  entityId: "Entity ID",
+};
+
+const STYLE_MAPPING = {
+  entityId: "table-entry-wide table-entry-hide-small",
+};
+
+function EventsHome() {
+  const { loading, data, error, refetch } = useEventsHomeQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+    },
+  });
+
+  const events =
+    loading || !data || error
+      ? []
+      : data.events.edges.map(({ node }) => ({
+          ...node,
+          eventName: `${node.resource}.${node.name}`,
+          createdAt: <DateTime timestamp={node.createdAt} />,
+        }));
+
+  const handleRefetch = async (options: {
+    cursorPaginationParams: CursorPaginationInput;
+    query: EventQueryFilter;
+  }) => {
+    const { cursorPaginationParams, query } = options;
+
+    await refetch({
+      name: query.name,
+      eventTime: dateSearchMapper(query.event_time),
+      entityId: query.entity_id?.trim(),
+      resource: query.resource,
+      ...cursorPaginationParams,
+    });
+  };
+
+  const searchComponents = getEventSearchComponents();
+
+  return (
+    <>
+      {!loading && (
+        <ArchivedRecordsBanner
+          liveMode={!!data?.currentOrganization?.currentLiveMode}
+          resourceType="Event"
+        />
+      )}
+      <EntityTableView
+        data={events}
+        loading={loading}
+        dataMapping={MAPPING}
+        styleMapping={STYLE_MAPPING}
+        defaultSearchComponents={searchComponents.defaultComponents}
+        additionalSearchComponents={searchComponents.additionalComponents}
+        onQueryArgChange={handleRefetch}
+        cursorPagination={
+          data?.events?.pageInfo
+            ? data?.events?.pageInfo
+            : { hasNextPage: false, hasPreviousPage: false }
+        }
+        resource={EVENT}
+        enableExportData
+        initialQuery={{
+          event_time: {
+            inTheLast: { unit: TimeUnitEnum.Weeks, amount: "1" },
+            format: TimeFormatEnum.Duration,
+          },
+        }}
+      />
+    </>
+  );
+}
+
+export default EventsHome;

@@ -1,0 +1,5 @@
+{
+  "name": "Gemini Python Notebook",
+  "description": "A web-based Python notebook that uses Gemini to execute code snippets in cells, mimicking the functionality of a Jupyter notebook.",
+  "requestFramePermissions": []
+}

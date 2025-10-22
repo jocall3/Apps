@@ -1,0 +1,250 @@
+import React, { useState } from "react";
+import ReactTooltip from "react-tooltip";
+import ExpectedPaymentsMatchView from "./ExpectedPaymentsMatchView";
+import ListView from "../components/ListView";
+import { TRANSACTION_LINE_ITEM } from "../../generated/dashboard/types/resources";
+import trackEvent from "../../common/utilities/trackEvent";
+import {
+  TransactionLineItemsViewDocument,
+  useCalculateExpectedPaymentDeltaQuery,
+  useUnreconcileTransactionMutation,
+} from "../../generated/dashboard/graphqlSchema";
+import {
+  Button,
+  Icon,
+  Modal,
+  ModalContainer,
+  ModalFooter,
+} from "../../common/ui-components";
+import useErrorBanner from "../../common/utilities/useErrorBanner";
+import { TRANSACTION_ACTIONS } from "../../common/constants/analytics";
+import {
+  UnreconcileTransactionData,
+  UnreconcileTransactionModalContent,
+  UnreconcileTransactionModalLoading,
+} from "../components/UnreconcileTransactionModalContent";
+
+const noPendingReconMessage =
+  "Pending transactions cannot be reconciled. Please wait until the posted transaction is received.";
+interface TransactionLineItemsViewProps {
+  transactionId: string;
+  internalAccountId: string;
+  direction: string;
+  reconciled: boolean;
+  canWriteTransaction: boolean;
+  posted: boolean;
+  reconcilable: boolean;
+}
+
+function TransactionLineItemsView({
+  transactionId,
+  internalAccountId,
+  direction,
+  reconciled,
+  canWriteTransaction,
+  posted,
+  reconcilable,
+}: TransactionLineItemsViewProps) {
+  const flashError = useErrorBanner();
+  const [isManualRecon, setIsManualRecon] = useState<boolean>(false);
+  const [isUnreconcileOpen, setIsUnreconcileOpen] = useState(false);
+  const { data, loading, error } = useCalculateExpectedPaymentDeltaQuery({
+    variables: {
+      ids: [transactionId],
+    },
+  });
+  const transactions: UnreconcileTransactionData[] | undefined =
+    loading || !data || error
+      ? undefined
+      : data.transactions.edges.map(({ node }) => ({
+          id: node.id,
+          amount: node.amount as string,
+          prettyAmount: node.prettyAmount || "",
+          currency: node.currency || "USD",
+          unreconcilable: node.expectedPaymentDelta.unreconcilable || false,
+          expectedPaymentCount:
+            node.expectedPaymentDelta.expectedPaymentCount || 0,
+          prettyExpectedPaymentAmount:
+            node.expectedPaymentDelta.prettyExpectedPaymentAmount,
+          prettyTransactionExpectedPaymentDifference:
+            node.expectedPaymentDelta
+              .prettyTransactionExpectedPaymentDifference,
+          expectedPaymentIds: node.expectedPaymentDelta.expectedPaymentIds,
+          prettyAmountUnreconciledToExpectedPayment:
+            node.prettyAmountUnreconciledToExpectedPayment || "$0.00",
+        }));
+
+  const canUnreconcile =
+    reconciled &&
+    transactions &&
+    transactions.length > 0 &&
+    transactions[0].unreconcilable;
+
+  const partiallyReconciled =
+    !reconciled &&
+    transactions &&
+    transactions.length > 0 &&
+    transactions[0]?.prettyAmountUnreconciledToExpectedPayment;
+
+  const [unreconcileTransactionMutation] = useUnreconcileTransactionMutation();
+
+  const unreconcileTransaction = () => {
+    unreconcileTransactionMutation({
+      variables: {
+        input: {
+          id: transactionId,
+        },
+      },
+    })
+      .then((result) => {
+        if (result.data?.unreconcileTransaction?.errors?.length) {
+          flashError(result.data?.unreconcileTransaction?.errors[0]);
+        } else {
+          trackEvent(null, TRANSACTION_ACTIONS.UNRECONCILED_DETAIL_CLICKED);
+          window.location.reload();
+        }
+      })
+      .catch((e: Error) => {
+        flashError(e.message);
+      })
+      .finally(() => {
+        setIsUnreconcileOpen(false);
+      });
+  };
+
+  let content: JSX.Element;
+
+  if (isManualRecon) {
+    content = (
+      <ExpectedPaymentsMatchView
+        transactionId={transactionId}
+        internalAccountId={internalAccountId}
+        direction={direction}
+        amountUnreconciled={
+          partiallyReconciled
+            ? (transactions[0]
+                ?.prettyAmountUnreconciledToExpectedPayment as string)
+            : ""
+        }
+        showInlineMatchingTable={() => setIsManualRecon(false)}
+      />
+    );
+  } else {
+    content = (
+      <div>
+        <Modal
+          isOpen={isUnreconcileOpen}
+          title="Reconciliation Match Details"
+          onRequestClose={() => setIsUnreconcileOpen(false)}
+        >
+          <ModalContainer>
+            {loading ? (
+              <UnreconcileTransactionModalLoading />
+            ) : (
+              transactions && (
+                <UnreconcileTransactionModalContent
+                  transactions={transactions}
+                  exitModal={() => setIsUnreconcileOpen(false)}
+                />
+              )
+            )}
+            <ModalFooter className="-mt-3 border-none">
+              <div className="flex w-full space-x-4">
+                <Button
+                  buttonType="secondary"
+                  className="flex-1"
+                  onClick={() => setIsUnreconcileOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={unreconcileTransaction}
+                  id="reconcile-items-button"
+                  buttonType="destructive"
+                  isSubmit
+                  className="flex-1"
+                >
+                  Unreconcile
+                </Button>
+              </div>
+            </ModalFooter>
+          </ModalContainer>
+        </Modal>
+
+        <ListView
+          resource={TRANSACTION_LINE_ITEM}
+          graphqlDocument={TransactionLineItemsViewDocument}
+          constantQueryVariables={{
+            transactionId,
+            reconcilable: reconcilable.toString(),
+          }}
+          rightHeaderContent={
+            canUnreconcile ? (
+              <div className="mb-4 flex justify-end">
+                <Button
+                  onClick={() => setIsUnreconcileOpen(!isUnreconcileOpen)}
+                >
+                  <Icon iconName="undo" />
+                  Unreconcile
+                </Button>
+              </div>
+            ) : (
+              partiallyReconciled && (
+                <div className="-mt-4 flex items-center">
+                  <div className="flex items-center justify-between gap-2 rounded-l-sm  border-b border-l border-t bg-white px-2 py-1">
+                    <Icon
+                      className="text-gray-500"
+                      iconName="mt_reconciliation"
+                      color="currentColor"
+                      size="s"
+                    />
+                    <div className="text-xs font-medium">
+                      Amount Unreconciled
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-r-sm border-2 border-b border-l border-r border-t bg-white px-2 py-1 text-xs font-medium text-gray-700">
+                    {transactions[0]?.prettyAmountUnreconciledToExpectedPayment}
+                  </div>
+                </div>
+              )
+            )
+          }
+          disableMetadata
+          scrollX
+        />
+
+        {reconciled || !canWriteTransaction ? null : (
+          <div className="pt-3">
+            {posted ? (
+              <Button
+                buttonType="primary"
+                onClick={() => setIsManualRecon(true)}
+              >
+                Manually Reconcile
+              </Button>
+            ) : (
+              <>
+                <span data-tip={noPendingReconMessage}>
+                  <Button buttonType="primary" disabled>
+                    Manually Reconcile
+                  </Button>
+                </span>
+                <ReactTooltip
+                  multiline
+                  data-place="top"
+                  data-type="dark"
+                  data-effect="float"
+                  delayShow={500}
+                />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return content;
+}
+
+export default TransactionLineItemsView;

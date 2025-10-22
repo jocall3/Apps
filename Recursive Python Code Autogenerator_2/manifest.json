@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Recursive Python Code Autogenerator",
+  "version": "1.0.0",
+  "description": "Your AI dev army. Drafts enterprise blueprints & recursively generates Python ecosystems. Build software empires from your browser.",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "permissions": [
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

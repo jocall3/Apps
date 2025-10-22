@@ -1,0 +1,5 @@
+{
+  "name": "TypeScript Type Definition Finder",
+  "description": "An intelligent tool to find the correct TypeScript type definition package (@types/...) for any given JavaScript library filename. It uses a comprehensive set of rules and mappings to provide accurate results instantly.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,193 @@
+import React, { useCallback, useState } from "react";
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import {
+  useApiKeysHomeQuery,
+  useApiKeyShowSecretLazyQuery,
+  ApiKey,
+} from "../../generated/dashboard/graphqlSchema";
+import {
+  Clickable,
+  CreateEntityButton,
+  DateTime,
+  CopyableText,
+  ButtonClickEventTypes,
+} from "../../common/ui-components";
+import {
+  ApiKeyQueryFilter,
+  getAPIKeySearchComponents,
+} from "../../common/search_components/apiKeySearchComponents";
+import { getDrawerContent } from "../../common/utilities/getDrawerContent";
+import { useDispatchContext } from "../MessageProvider";
+import { handleLinkClick } from "../../common/utilities/handleLinkClick";
+
+type CustomApiKey = {
+  default: string;
+  createdAt: React.ReactNode;
+  decommissionedAtPrettyTime: React.ReactNode | null;
+  ipAllowlist: string | React.ReactNode;
+  secret: React.ReactNode;
+  drawerEntityType: string;
+} & Omit<ApiKey, "default" | "createdAt" | "ipAllowlist">;
+
+const API_KEY_DESCRIPTION =
+  "API Keys are used to authenticate with the Modern Treasury API. These keys must be kept secret. They should not be in your client-side code or checked into your application's code.";
+
+function CopySecretButton({ id }: { id: string }) {
+  const [getApiSecretKeyQuery] = useApiKeyShowSecretLazyQuery();
+  const { dispatchError, dispatchSuccess } = useDispatchContext();
+
+  const copyApiSecretKey = useCallback(
+    (apiId: string) =>
+      new Promise<void>((resolve, reject) => {
+        getApiSecretKeyQuery({ variables: { id: apiId } })
+          .then(({ data: secretData, error }) => {
+            if (
+              error ||
+              (secretData?.apiKeyShowSecret?.errors &&
+                secretData.apiKeyShowSecret.errors.length > 0)
+            ) {
+              dispatchError("Failed to Copy API Key");
+            } else if (secretData?.apiKeyShowSecret?.secret) {
+              navigator.clipboard
+                .writeText(secretData.apiKeyShowSecret.secret)
+                .then(() => dispatchSuccess("API Key Secret Copied!"))
+                .catch(() => dispatchError("Failed to Copy API Key"));
+            }
+          })
+          .catch((err) => reject(err));
+      }),
+    [getApiSecretKeyQuery, dispatchError, dispatchSuccess],
+  );
+
+  return (
+    <Clickable
+      onClick={(e) => {
+        e.stopPropagation();
+        void copyApiSecretKey(id);
+      }}
+    >
+      <span>
+        <CopyableText text={id}>Copy</CopyableText>
+      </span>
+    </Clickable>
+  );
+}
+
+function rowHighlightFunction(apiKey: CustomApiKey): boolean {
+  return !!apiKey.decommissionedAt;
+}
+
+function APIKeysHome() {
+  const [showDeleted, setShowDeleted] = useState<boolean>(false);
+
+  const clipboardCapable = navigator.clipboard;
+
+  const { loading, data, error, refetch } = useApiKeysHomeQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+    },
+  });
+
+  const apiKeys =
+    loading || !data || error
+      ? []
+      : data.apiKeys.edges.map(
+          ({ node }) =>
+            ({
+              ...node,
+              default: node.default ? "True" : "False",
+              createdAt: <DateTime timestamp={node.createdAt} />,
+              decommissionedAtPrettyTime: node.decommissionedAt ? (
+                <DateTime timestamp={node.decommissionedAt} />
+              ) : null,
+              ipAllowlist:
+                node.ipAllowlist && node.ipAllowlist.length > 0 ? (
+                  node.ipAllowlist.join(", ")
+                ) : (
+                  <span className="italic">All IP Addresses</span>
+                ),
+              secret: <CopySecretButton id={node.id} />,
+              drawerEntityType: "APIKey",
+            }) as CustomApiKey,
+        );
+  const canUpdateApiKeys: boolean =
+    loading || !data || error ? false : data.abilities.APIKey.canUpdate;
+
+  const organizationId: string =
+    loading || !data || error || !data.currentOrganization
+      ? ""
+      : data.currentOrganization.id;
+
+  const handleRefetch = async (options: {
+    cursorPaginationParams: CursorPaginationInput;
+    query: ApiKeyQueryFilter;
+  }) => {
+    const { cursorPaginationParams, query } = options;
+    const newShowDeleted =
+      typeof query.show_deleted === "string"
+        ? query.show_deleted === "true"
+        : query.show_deleted;
+    setShowDeleted(!!newShowDeleted);
+    await refetch({
+      name: query.name,
+      showDeleted: newShowDeleted,
+      ...cursorPaginationParams,
+    });
+  };
+
+  const searchComponents = getAPIKeySearchComponents();
+
+  let newApiKeyButton: JSX.Element | null = null;
+  if (canUpdateApiKeys) {
+    newApiKeyButton = (
+      <CreateEntityButton
+        entityToCreate="API Key"
+        onClick={(event: ButtonClickEventTypes) => {
+          handleLinkClick("/developers/api_keys/new", event);
+        }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <CopyableText text={organizationId}>
+        Organization ID: {organizationId}
+      </CopyableText>
+      <EntityTableView
+        renderDrawerContent={getDrawerContent}
+        data={apiKeys}
+        loading={loading}
+        subtitle={API_KEY_DESCRIPTION}
+        dataMapping={{
+          name: "Name",
+          ...(clipboardCapable ? { secret: "Secret" } : {}),
+          ipAllowlist: "Allowed IPs",
+          createdAt: "Created At",
+          ...(showDeleted
+            ? { decommissionedAtPrettyTime: "Deactivated At" }
+            : {}),
+        }}
+        newEntityButton={newApiKeyButton}
+        rowHighlightFunction={rowHighlightFunction}
+        defaultSearchComponents={searchComponents.defaultComponents}
+        disableQueryURLParams
+        onQueryArgChange={handleRefetch}
+        cursorPagination={
+          data?.apiKeys?.pageInfo
+            ? data?.apiKeys?.pageInfo
+            : { hasNextPage: false, hasPreviousPage: false }
+        }
+        styleMapping={{
+          secret: "!py-1",
+        }}
+      />
+    </>
+  );
+}
+
+export default APIKeysHome;

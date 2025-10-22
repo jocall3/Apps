@@ -1,0 +1,90 @@
+import React, { useState } from "react";
+
+import { useReadLiveMode } from "~/common/utilities/useReadLiveMode";
+import OrganizationLogoContainer from "./OrganizationLogoContainer";
+import { SettingsGeneralContainer } from "./Settings";
+import { parse } from "../../common/utilities/queryString";
+import OrganizationEmailSettingsContainer from "./OrganizationEmailSettingsContainer";
+import ConnectionNicknames from "./Settings/ConnectionNicknames";
+import SandboxSettingsHome from "./Settings/SandboxSettings";
+import { useDispatchContext } from "../MessageProvider";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+const SETTINGS = "Organization Settings";
+const LOGO = "Organization Logo";
+const ACCOUNTING_ENTITIES = "Accounting Entities";
+const EMAIL = "Email";
+const CONNECTIONS = "Connections";
+const SANDBOX = "Sandbox";
+
+const initialTab = (): string | null => {
+  const { tab } = parse(window.location.search);
+  if (typeof tab !== "string") return null;
+
+  const knownTab = [SETTINGS, LOGO, ACCOUNTING_ENTITIES, EMAIL].includes(tab);
+  return knownTab ? tab : null;
+};
+
+function OrganizationView() {
+  const [selectedTab, setSelectedTab] = useState<string>(
+    initialTab() || SETTINGS,
+  );
+  const isLiveMode = useReadLiveMode();
+
+  const [alert, setAlert] = useState<React.ReactNode>(null);
+
+  const { dispatchClearMessage } = useDispatchContext();
+
+  const handleTabChange = (tab: string) => {
+    setSelectedTab(tab);
+    dispatchClearMessage();
+  };
+
+  function renderTab() {
+    switch (selectedTab) {
+      case SETTINGS:
+        return <SettingsGeneralContainer />;
+      case LOGO:
+        return <OrganizationLogoContainer />;
+      case EMAIL:
+        return (
+          <OrganizationEmailSettingsContainer
+            setAlert={setAlert}
+            setSelectedTab={setSelectedTab}
+          />
+        );
+      case CONNECTIONS:
+        return <ConnectionNicknames />;
+      case SANDBOX:
+        return <SandboxSettingsHome />;
+      default:
+        return null;
+    }
+  }
+
+  const liveTabs = {
+    [SETTINGS]: "Settings",
+    [LOGO]: "Logo",
+    [EMAIL]: "Email",
+    [SANDBOX]: "Sandbox",
+  };
+
+  const tabs = isLiveMode
+    ? liveTabs
+    : { ...liveTabs, [CONNECTIONS]: "Connections" };
+
+  return (
+    <PageHeader
+      currentSection={selectedTab}
+      hideBreadCrumbs
+      setCurrentSection={handleTabChange}
+      sections={tabs}
+      title="General"
+    >
+      {alert && <div className="mt-4">{alert}</div>}
+      {renderTab()}
+    </PageHeader>
+  );
+}
+
+export default OrganizationView;

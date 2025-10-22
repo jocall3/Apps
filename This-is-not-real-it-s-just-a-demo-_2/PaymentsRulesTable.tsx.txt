@@ -1,0 +1,191 @@
+import React from "react";
+import {
+  RuleResourceTypeEnum,
+  RulesHomeDocument,
+  useProposedChangesQuery,
+  useRulesHomeAbilityQuery,
+  useUpdateRuleSortableIdMutation,
+} from "../../generated/dashboard/graphqlSchema";
+import { RULE } from "../../generated/dashboard/types/resources";
+import sectionWithNavigator from "./sectionWithNavigator";
+import {
+  Alert,
+  Button,
+  ActionItem,
+  Icon,
+  Popover,
+  PopoverPanel,
+  PopoverTrigger,
+  ButtonClickEventTypes,
+  LiveConfigurationView,
+} from "../../common/ui-components";
+import ListView from "../components/ListView";
+import useErrorBanner from "../../common/utilities/useErrorBanner";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+import { handleLinkClick } from "../../common/utilities/handleLinkClick";
+
+const SECTIONS: Record<string, string> = {
+  paymentOrders: "Payment Orders",
+  externalAccounts: "External Accounts",
+};
+const RESOURCE_TYPE_MAPPING: Record<string, RuleResourceTypeEnum> = {
+  paymentOrders: RuleResourceTypeEnum.PaymentOrder,
+  externalAccounts: RuleResourceTypeEnum.ExternalAccount,
+};
+
+interface PaymentsRulesTableProps {
+  title: string;
+  setCurrentSection: (section: string) => void;
+  currentSection: string;
+}
+
+function PaymentsRulesTable({
+  title,
+  setCurrentSection,
+  currentSection,
+}: PaymentsRulesTableProps): JSX.Element {
+  const { loading, data } = useRulesHomeAbilityQuery({
+    notifyOnNetworkStatusChange: true,
+  });
+
+  const {
+    loading: proposedChangeLoading,
+    error: proposedChangeError,
+    data: proposedChangeData,
+  } = useProposedChangesQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      entityType: "Rule",
+      action: "create",
+    },
+  });
+
+  const proposedCreations =
+    (!proposedChangeLoading &&
+      !proposedChangeError &&
+      proposedChangeData?.proposedChanges?.edges?.length) ||
+    0;
+
+  function goToAdminApprovals() {
+    window.location.href = "/approvals/admin_approvals";
+  }
+
+  const [updateRuleSortableId] = useUpdateRuleSortableIdMutation();
+  const flashError = useErrorBanner();
+
+  const mutateSortableId = (id: string, sortableId: number) => {
+    updateRuleSortableId({
+      variables: {
+        input: {
+          id,
+          sortableId,
+        },
+      },
+    }).catch((e: Error) => {
+      flashError(e.message);
+    });
+  };
+
+  const cannotReadRulesContent =
+    "You cannot view rules with your permissions. Please contact your administrator to gain permissions.";
+
+  const canManage = data?.abilities.Rule.canUpdate ?? false;
+  const canRead = data?.abilities.Rule.canRead ?? false;
+  const showAdminApprovalsBanner =
+    (!proposedChangeLoading &&
+      canManage &&
+      data?.currentOrganization.adminApprovalRuleEnabled &&
+      proposedCreations > 0) ??
+    false;
+
+  return (
+    <PageHeader
+      action={
+        canManage ? (
+          <Popover>
+            <PopoverTrigger buttonType="primary">
+              New Rule
+              <Icon
+                iconName="chevron_down"
+                size="s"
+                color="currentColor"
+                className="text-white"
+              />
+            </PopoverTrigger>
+            <PopoverPanel anchorOrigin={{ horizontal: "right" }}>
+              <>
+                <ActionItem
+                  onClick={(event: ButtonClickEventTypes): void => {
+                    handleLinkClick(
+                      `/settings/payments/rules/new?resourceType=${RESOURCE_TYPE_MAPPING.paymentOrders}`,
+                      event,
+                    );
+                  }}
+                >
+                  <div id="payment-order">Payment Order</div>
+                </ActionItem>
+                <ActionItem
+                  onClick={(event: ButtonClickEventTypes): void => {
+                    handleLinkClick(
+                      `/settings/payments/rules/new?resourceType=${RESOURCE_TYPE_MAPPING.externalAccounts}`,
+                      event,
+                    );
+                  }}
+                >
+                  <div id="external-account">External Account</div>
+                </ActionItem>
+              </>
+            </PopoverPanel>
+          </Popover>
+        ) : null
+      }
+      currentSection={currentSection}
+      hideBreadCrumbs
+      sections={SECTIONS}
+      setCurrentSection={(section: string): void => setCurrentSection(section)}
+      title={title}
+    >
+      {!loading && !canRead && cannotReadRulesContent}
+      {showAdminApprovalsBanner && (
+        <Alert alertType="info">
+          <div className="flex-inline flex gap-1">
+            There
+            {proposedCreations === 1
+              ? ` is 1 pending rule creation that requires `
+              : ` are ${proposedCreations} pending rule creations that require `}
+            an admin review. View in{" "}
+            <Button buttonType="link" onClick={goToAdminApprovals}>
+              Admin Approvals.
+            </Button>
+          </div>
+        </Alert>
+      )}
+      <LiveConfigurationView
+        featureName="advanced_approvals_phase_2"
+        enabledView={
+          <ListView
+            customizableColumns={false}
+            graphqlDocument={RulesHomeDocument}
+            resource={RULE}
+            constantQueryVariables={{
+              resourceType: RESOURCE_TYPE_MAPPING[currentSection],
+            }}
+            draggableMutation={mutateSortableId}
+          />
+        }
+        disabledView={
+          <ListView
+            customizableColumns={false}
+            graphqlDocument={RulesHomeDocument}
+            resource={RULE}
+            constantQueryVariables={{
+              resourceType: RESOURCE_TYPE_MAPPING[currentSection],
+            }}
+          />
+        }
+      />
+    </PageHeader>
+  );
+}
+
+export default sectionWithNavigator(PaymentsRulesTable, "paymentOrders");

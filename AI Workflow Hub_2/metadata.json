@@ -1,0 +1,5 @@
+{
+  "name": "AI Workflow Hub",
+  "description": "An application to demonstrate composable AI capabilities like chat, summarization, and multi-step workflows, powered by the Gemini API. This hub provides a user-friendly interface to interact with various AI tools in a unified environment.",
+  "requestFramePermissions": []
+}

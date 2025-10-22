@@ -1,0 +1,25 @@
+{
+  "name": "ai-diagram-generator-webapp",
+  "version": "1.0.0",
+  "description": "An AI-powered Mermaid.js diagram generator with a web interface.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "ai",
+    "gemini",
+    "mermaid",
+    "react",
+    "express"
+  ],
+  "author": "World-Class Senior Frontend Engineer",
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^1.9.0",
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

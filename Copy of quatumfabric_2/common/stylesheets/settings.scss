@@ -1,0 +1,151 @@
+.rules-section {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+
+  @apply border-b border-gray-50;
+
+  &:first-child {
+    padding-top: 8px;
+  }
+
+  &:hover {
+    @apply bg-gray-25;
+
+    .rule-header .rule-edit-link {
+      display: inline-flex;
+    }
+  }
+
+  .rule-header {
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 14px;
+
+    h2 {
+      font-size: 17px;
+      font-weight: 500;
+      margin: 0;
+      line-height: 23px;
+
+      @apply text-gray-800;
+    }
+
+    .rule-edit-link {
+      display: none;
+      margin-left: 10px;
+      padding: 0;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 16px;
+
+      @apply text-blue-500;
+    }
+  }
+
+  .rule-text {
+    .rule-text-section:not(:first-child) {
+      margin-top: 16px;
+    }
+
+    h3 {
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      margin: 0;
+      margin-bottom: 4px;
+
+      @apply text-gray-800;
+    }
+
+    ul {
+      margin-bottom: 0;
+      list-style-type: none;
+      padding: 0;
+
+      li:not(:first-child) {
+        margin-top: 4px;
+      }
+    }
+
+    .rule-conditions {
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 500;
+
+      @apply text-gray-300;
+    }
+  }
+}
+
+.form-create-rules {
+  max-width: 941px;
+
+  .metadata-values-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+
+    .metadata-input {
+      max-width: 100% !important;
+      min-width: 100% !important;
+    }
+  }
+
+  .form-row {
+    @apply mb-4 mint-md:mb-0;
+
+    > div {
+      @apply min-w-full max-w-full grow mint-md:min-w-[26%] mint-md:max-w-[26%] mint-lg:min-w-[29%] mint-lg:max-w-[29%];
+
+      &:not(:last-child) {
+        @apply mr-4;
+      }
+    }
+  }
+
+  .approver-row {
+    justify-content: flex-start;
+
+    .btn-secondary-action {
+      margin-top: auto;
+      margin-bottom: 16px;
+    }
+  }
+
+  .many-action-button {
+    max-width: 38px;
+    min-width: 38px;
+  }
+
+  .remove-condition-label {
+    @apply inline mint-md:hidden;
+  }
+
+  .edit-rule-buttons {
+    .btn-secondary-action {
+      margin-left: 16px;
+    }
+
+    .error-message {
+      margin-left: 16px;
+      font-size: 13px;
+      font-weight: 500;
+
+      @apply text-red-400;
+    }
+  }
+}
+
+.api-config-value {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  word-break: break-all;
+
+  code {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+}

@@ -1,0 +1,27 @@
+.flatfile_iframe-wrapper.flatfile_displayAsModal {
+    @apply  !h-full !w-full;
+}
+
+.flatfile_outer-shell {
+    @apply  !top-0;
+}
+
+.flatfile_inner-shell {
+    @apply  !rounded-sm;
+}
+
+.flatfile_primary {
+    @apply  !rounded !bg-green-500 !px-3 !py-1.5;
+}
+
+.flatfile_primary:hover {
+    @apply  !bg-green-600;
+}
+
+.flatfile_secondary {
+    @apply  !rounded !px-3 !py-1.5;
+}
+
+.flatfile_displayAsModal .flatfile-close-button {
+    @apply  !bg-gray-400;
+}

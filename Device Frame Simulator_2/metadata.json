@@ -1,0 +1,5 @@
+{
+  "name": "Device Frame Simulator",
+  "description": "An application to preview web pages within simulated device frames like an iPad, iPhone, Android, or desktop. Enter a URL and select a device to see how it looks.",
+  "requestFramePermissions": []
+}

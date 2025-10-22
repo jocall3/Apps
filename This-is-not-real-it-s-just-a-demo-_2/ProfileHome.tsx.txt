@@ -1,0 +1,323 @@
+import { Field, Form, Formik } from "formik";
+import React, { useCallback, useMemo } from "react";
+import * as Yup from "yup";
+import { Button, FieldGroup, Label } from "../../common/ui-components";
+import {
+  FormikCheckboxField,
+  FormikErrorMessage,
+  FormikInputField,
+  FormikSelectField,
+} from "../../common/formik";
+import {
+  AdditionalSecurity,
+  EmailSettings,
+  useActiveComplianceQuery,
+  useProfileHomeQuery,
+  useUpdateMySettingsMutation,
+} from "../../generated/dashboard/graphqlSchema";
+import AuditRecordsHome from "../components/AuditRecordsHome";
+import { containsInvalidNameCharacters, TIME_ZONE_OPTIONS } from "../constants";
+import { useDispatchContext } from "../MessageProvider";
+import Gon from "../../common/utilities/gon";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+
+interface FormValues {
+  name: string;
+  email: string;
+  mfaSetting: AdditionalSecurity;
+  emailSettings: EmailSettings;
+  timezone: string | undefined;
+}
+
+function ProfileHome() {
+  const { dispatchError, dispatchSuccess } = useDispatchContext();
+  const [updateMySettings] = useUpdateMySettingsMutation();
+  const {
+    ui: { userId },
+  } = Gon.gon;
+  const { loading, data, error } = useProfileHomeQuery();
+  const orgUser = loading || !data || error ? null : data.organizationUser;
+  const user = loading || !data || error ? null : data.organizationUser?.user;
+  const canEditOrganization =
+    loading || !data || error ? null : data.currentOrganization.canEdit;
+
+  const queryArgs = useMemo(
+    () => ({
+      actorId: userId,
+      eventName: "session.create",
+    }),
+    [userId],
+  );
+
+  const { data: activeComplianceData } = useActiveComplianceQuery();
+  const activeCompliance = activeComplianceData?.products.totalCount === 1;
+
+  const formatEmailSettings = (emailSettings: EmailSettings) => ({
+    payment_order_review_digest: emailSettings.paymentOrderReviewDigest,
+    payment_order_review_immediate: emailSettings.paymentOrderReviewImmediate,
+    payment_order_batch_approval_receipt:
+      emailSettings.paymentOrderBatchApprovalReceipt,
+    counterparty_invitation_completed:
+      emailSettings.counterpartyInvitationCompleted,
+    compliance_case_review_immediate:
+      emailSettings.complianceCaseReviewImmediate,
+    security_notifications: emailSettings.securityNotifications,
+  });
+
+  const saveUser = useCallback(
+    (values: FormValues) => {
+      if (user) {
+        updateMySettings({
+          variables: {
+            input: {
+              userId: user.id,
+              name: values.name,
+              timezone: values.timezone,
+              emailSettings: JSON.stringify(
+                formatEmailSettings(values.emailSettings),
+              ),
+            },
+          },
+        })
+          .then((result) => {
+            if (result?.data?.updateMySettings?.errors?.length) {
+              dispatchError(result.data.updateMySettings.errors[0]);
+            } else {
+              dispatchSuccess("User saved");
+            }
+          })
+          .catch(() => {
+            dispatchError("An error occurred");
+          });
+      }
+    },
+    [user, updateMySettings, dispatchError, dispatchSuccess],
+  );
+
+  const initialValues: FormValues =
+    !user || !orgUser
+      ? {
+          name: "",
+          email: "",
+          mfaSetting: {
+            auth0Mfa: false,
+          },
+          emailSettings: {
+            paymentOrderReviewDigest: false,
+            paymentOrderReviewImmediate: false,
+            paymentOrderBatchApprovalReceipt: false,
+            counterpartyInvitationCompleted: false,
+            complianceCaseReviewImmediate: false,
+            securityNotifications: true,
+          },
+          timezone: undefined,
+        }
+      : {
+          name: user.name || "",
+          email: user.email,
+          mfaSetting: orgUser?.additionalSecurity,
+          emailSettings: {
+            ...orgUser.emailSettings,
+            securityNotifications:
+              orgUser.emailSettings.securityNotifications === null
+                ? true
+                : orgUser.emailSettings.securityNotifications,
+          },
+          timezone: user.timezone || undefined,
+        };
+
+  const renderUserNotification = (
+    label: string,
+    setting: string,
+    helpText?: string,
+  ) => (
+    <FieldGroup direction="left-to-right" centered={false}>
+      <Field
+        name={setting}
+        id={setting}
+        type="checkbox"
+        className="mt-0.5 h-4 min-w-4"
+      />
+      <Label id={setting} helpText={helpText}>
+        {label}
+      </Label>
+    </FieldGroup>
+  );
+
+  const timezoneOptions = [
+    { value: null, label: "Automatically detect timezone" },
+    ...TIME_ZONE_OPTIONS,
+  ];
+
+  const validate = Yup.object({
+    name: Yup.string()
+      .required("Required")
+      .test(
+        "Special characters are not allowed.",
+        "Special characters are not allowed.",
+        (nameValue = "") => !containsInvalidNameCharacters(nameValue),
+      ),
+  });
+
+  return (
+    <PageHeader hideBreadCrumbs title="Account">
+      <div className="">
+        {loading ? null : (
+          <div className="form-create">
+            <Formik
+              initialValues={initialValues}
+              onSubmit={saveUser}
+              validationSchema={validate}
+            >
+              {({ isValid }) => (
+                <Form>
+                  <div className="form-section">
+                    <h3 className="text-lg">My Details</h3>
+                    <div className="form-row flex">
+                      <div>
+                        <Label id="name">Name</Label>
+                        <Field
+                          id="name"
+                          name="name"
+                          component={FormikInputField}
+                        />
+                        <FormikErrorMessage name="name" />
+                      </div>
+                      <div>
+                        <Label id="email">Email</Label>
+                        <Field
+                          name="email"
+                          component={FormikInputField}
+                          disabled
+                        />
+                      </div>
+                    </div>
+                    <div className="my-2 text-xs">
+                      <span>
+                        Please view&nbsp;
+                        <a
+                          target="_blank"
+                          rel="noreferrer"
+                          href="https://help.moderntreasury.com/hc/en-us/articles/8378724123533"
+                        >
+                          this help article
+                        </a>
+                        &nbsp;to change your email.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="form-section">
+                    <h3>Multi-factor authentication</h3>
+                    <FieldGroup direction="left-to-right">
+                      <Field
+                        name="mfaSetting.auth0Mfa"
+                        type="checkbox"
+                        component={FormikCheckboxField}
+                        disabled
+                      />
+                      <Label
+                        id="mfaSetting.auth0Mfa"
+                        helpText="If checked, you will be prompted to use / enroll in multi-factor authentication when you log in."
+                      >
+                        Require multi-factor authentication
+                      </Label>
+                    </FieldGroup>
+                    <div className="my-2 text-xs">
+                      <span>
+                        Please reach out to your administrators to change your
+                        multi-factor authentication settings
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="form-section">
+                    <h3>Notifications</h3>
+                    <h2 className="mb-2 mt-4 font-medium">
+                      Payment Order and External Account Settings
+                    </h2>
+                    {renderUserNotification(
+                      "Receive a notification every time a payment order or external account is created that needs approval",
+                      "emailSettings.paymentOrderReviewImmediate",
+                    )}
+                    {renderUserNotification(
+                      "Receive a summary email when I approve payment orders or external accounts",
+                      "emailSettings.paymentOrderBatchApprovalReceipt",
+                    )}
+                    {renderUserNotification(
+                      "Receive a daily digest before the bank cutoff with all payment orders and external accounts pending approval",
+                      "emailSettings.paymentOrderReviewDigest",
+                    )}
+
+                    <h2 className="my-2 font-medium">Counterparty Settings</h2>
+                    {renderUserNotification(
+                      "Receive an email every time a counterparty completes your invitation to fill out their banking information",
+                      "emailSettings.counterpartyInvitationCompleted",
+                    )}
+
+                    {activeCompliance && (
+                      <>
+                        <h2 className="my-2 font-medium">
+                          Compliance Settings
+                        </h2>
+                        {renderUserNotification(
+                          "Receive a notification every time a compliance case is created",
+                          "emailSettings.complianceCaseReviewImmediate",
+                        )}
+                      </>
+                    )}
+
+                    {canEditOrganization && (
+                      <>
+                        <h2 className="my-2 font-medium">
+                          Security Notifications Settings
+                        </h2>
+                        {renderUserNotification(
+                          "Receive security related notifications for my organization",
+                          "emailSettings.securityNotifications",
+                          "Receive security related emails in regards to changes to rules, notification groups, administrators, etc.",
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  <div className="form-section">
+                    <h3>Timezone</h3>
+                    <div>
+                      Sets the timezone for all date/time combinations in the
+                      app.
+                    </div>
+                    <Field
+                      name="timezone"
+                      component={FormikSelectField}
+                      options={timezoneOptions}
+                      placeholder="Automatically detect timezone"
+                    />
+                  </div>
+
+                  <div className="form-section">
+                    <Button
+                      buttonType="primary"
+                      disabled={!user || !!error || !isValid}
+                      isSubmit
+                    >
+                      Update
+                    </Button>
+                  </div>
+                </Form>
+              )}
+            </Formik>
+          </div>
+        )}
+        <AuditRecordsHome
+          title="Recent Session Activity"
+          showIP
+          perPage={5}
+          queryArgs={queryArgs}
+        />
+      </div>
+    </PageHeader>
+  );
+}
+
+export default ProfileHome;

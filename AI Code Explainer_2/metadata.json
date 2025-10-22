@@ -1,0 +1,5 @@
+{
+  "name": "AI Code Explainer",
+  "description": "Upload a source code file to receive a detailed, line-by-line explanation and a high-level summary of its structure and purpose, powered by Gemini.",
+  "requestFramePermissions": []
+}

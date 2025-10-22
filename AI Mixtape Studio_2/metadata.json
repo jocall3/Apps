@@ -1,0 +1,7 @@
+{
+  "name": "AI Mixtape Studio",
+  "description": "Craft your next hit with the power of AI and your creativity. Record vocals, manage beats, describe MIDI ideas, and generate lyrical content with AI assistance to build your mixtape.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

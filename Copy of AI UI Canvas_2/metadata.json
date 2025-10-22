@@ -1,0 +1,5 @@
+{
+  "name": "AI UI Canvas",
+  "description": "An intuitive web application that combines a paint-like drawing interface with AI-powered code generation. Draw shapes on a canvas, and AI will instantly convert them into functional UI components with HTML, CSS, and JavaScript. Edit the code, refine with AI prompts, and see your creation come to life in a live preview.",
+  "requestFramePermissions": []
+}

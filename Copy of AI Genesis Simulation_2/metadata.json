@@ -1,0 +1,5 @@
+{
+  "name": "AI Genesis Simulation",
+  "description": "An application that simulates an AI programmatically building a complex, enterprise-level application from a terminal interface, with a real-time render view.",
+  "requestFramePermissions": []
+}

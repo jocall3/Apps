@@ -1,0 +1,6 @@
+{
+  "name": "Gemini Chatbot Extension 1",
+  "description": "A Chrome extension chatbot powered by the Google Gemini API.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

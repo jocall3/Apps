@@ -1,0 +1,18 @@
+{
+  "name": "dom-coder-ai",
+  "version": "1.0.0",
+  "description": "A Google Chrome extension that uses Gemini to manipulate the DOM.",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.4",
+    "tailwindcss": "^3.4.4"
+  },
+  "dependencies": {
+    "@google/genai": "^0.15.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

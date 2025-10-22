@@ -1,0 +1,49 @@
+import React from "react";
+import { MTContainer, IndexTable, Heading } from "../../common/ui-components";
+import { useAdminOrganizationOnboardingLegalEntitiesQuery } from "../../generated/dashboard/graphqlSchema";
+
+const LEGAL_ENTITIES_DATA_MAPPING = {
+  name: "Name",
+  address: "Address",
+  applicationRelationship: "Application Relationship",
+};
+
+interface AdminLegalEntityViewProps {
+  organizationId: string;
+}
+
+function AdminLegalEntitiesView({ organizationId }: AdminLegalEntityViewProps) {
+  const { loading, error, data } =
+    useAdminOrganizationOnboardingLegalEntitiesQuery({
+      variables: {
+        organizationId,
+      },
+    });
+  const legalEntities =
+    loading || !data || error
+      ? []
+      : data.adminOrganizationOnboardingLegalEntities.edges.map(({ node }) => ({
+          name: node.name,
+          applicationRelationship: node.applicationRelationship,
+          address: node.address.full,
+        }));
+
+  return (
+    <MTContainer>
+      <Heading level="h3" className="mb-4 border-b border-gray-100 pb-4">
+        Legal Entities
+      </Heading>
+      <IndexTable
+        dataMapping={LEGAL_ENTITIES_DATA_MAPPING}
+        data={legalEntities}
+        styleMapping={{
+          name: "table-entry-wide",
+          address: "table-entry-wide",
+          applicationRelationship: "table-entry-wide",
+        }}
+      />
+    </MTContainer>
+  );
+}
+
+export default AdminLegalEntitiesView;

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConsciousCanvas - Combined</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom scrollbar for a cleaner look in dark mode */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a202c; /* dark-800 */
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4a5568; /* dark-600 */
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #718096; /* dark-500 */
+    }
+    body {
+      background-color: #111827; /* bg-gray-900, ensuring it applies early */
+    }
+  </style>
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.1.0/",
+    "react/": "https://esm.sh/react@^19.1.0/",
+    "react": "https://esm.sh/react@^19.1.0",
+    "@google/genai": "https://esm.sh/@google/genai@^1.1.0"
+  }
+}
+</script>
+</head>
+<body class="bg-gray-900">
+  <div id="root"></div>
+  <script>
+    // This is a placeholder for process.env.API_KEY.
+    // In a real deployment, this should be securely managed and injected.
+    if (typeof process === 'undefined') {
+      process = { env: {} };
+    }
+    // Ensure API_KEY is at least an empty string if not set.
+    process.env.API_KEY = process.env.API_KEY || ""; 
+  </script>
+  <script type="module">
+    // Combined JavaScript/React Application Code
+
+    // --- From constants.ts ---
+    const GenerationMode = {
+      Image: 'Image',
+      Story: 'Story',
+      Philosophy: 'Philosophy',
+      Code: 'Code',
+      Lyrics: 'Lyrics',
+    };
+
+    const GEMINI_TEXT_MODEL = 'gemini-2.5-flash-preview-04-17';
+    const GEMINI_IMAGE_MODEL = 'imagen-3.0-generate-002';
+
+    const MODE_DETAILS = {
+      [GenerationMode.Image]: { 
+        outputType: 'image',
+        description: "Describe a scene, and I'll generate an image.",
+      },
+      [GenerationMode.Story]: { 
+        systemInstruction: "You are a creative and imaginative storyteller. Craft a compelling short story based on the user's prompt. The story should be engaging and well-structured.",
+        outputType: 'text',
+        description: "Tell me an idea, and I'll write a short story.",
+      },
+      [GenerationMode.Philosophy]: { 
+        systemInstruction: "You are a thoughtful philosopher. Explore the deep meaning, implications, and nuances of the user's concept or question. Provide a reflective and insightful response.",
+        outputType: 'text',
+        description: "Share a concept, and I'll offer a philosophical reflection.",
+      },
+      [GenerationMode.Code]: { 
+        systemInstruction: "You are an expert code generation assistant. Generate a concise and functional code snippet based on the user's request. Respond ONLY in JSON format with keys 'language' (e.g., 'python', 'javascript') and 'code'. For example: { \"language\": \"python\", \"code\": \"print('Hello')\" }.",
+        outputType: 'code',
+        description: "Describe a function or UI, and I'll draft some code.",
+      },
+      [GenerationMode.Lyrics]: {
+        systemInstruction: "You are a talented lyricist. Write compelling song lyrics based on the user's theme or mood. The lyrics should have a clear structure (verses, chorus, etc.) if appropriate.",
+        outputType: 'text',
+        description: "Suggest a theme, and I'll compose song lyrics.",
+      }
+    };
+
+    // --- From services/geminiService.ts ---
+    import { GoogleGenAI } from "@google/genai";
+
+    const getApiKey = () => {
+      const apiKey = process.env.API_KEY;
+      if (!apiKey) {
+        console.error("API_KEY is not set in environment variables.");
+        return ""; 
+      }
+      return apiKey;
+    };
+
+    let geminiAIServiceInstance = null;
+
+    const getAIInstance = () => {
+      if (!geminiAIServiceInstance) {
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          throw new Error("Gemini API Key not found. Please ensure API_KEY environment variable is set.");
+        }
+        geminiAIServiceInstance = new GoogleGenAI({ apiKey });
+      }
+      return geminiAIServiceInstance;
+    };
+
+    const generateText = async (prompt, systemInstruction) => {
+      try {
+        const aiInstance = getAIInstance();
+        const contents = [{ role: "user", parts: [{ text: prompt }] }];
+        
+        const response = await aiInstance.models.generateContent({
+          model: GEMINI_TEXT_MODEL,
+          contents: contents,
+          config: systemInstruction ? { systemInstruction } : {}, // Ensure config is always an object
+        });
+
+        const groundingMetadata = response.candidates?.[0]?.groundingMetadata;
+        const groundingChunks = groundingMetadata?.groundingChunks;
+
+        return { text: response.text, groundingChunks };
+      } catch (error) {
+        console.error("Error generating text:", error);
+        throw error;
+      }
+    };
+
+    const generateImage = async (prompt) => {
+      try {
+        const aiInstance = getAIInstance();
+        const response = await aiInstance.models.generateImages({
+          model: GEMINI_IMAGE_MODEL,
+          prompt: prompt,
+          config: { numberOfImages: 1, outputMimeType: 'image/jpeg' },
+        });
+
+        if (response.generatedImages && response.generatedImages.length > 0) {
+          const base64ImageBytes = response.generatedImages[0].image.imageBytes;
+          return `data:image/jpeg;base64,${base64ImageBytes}`;
+        }
+        throw new Error("No image generated or API response format unexpected.");
+      } catch (error) {
+        console.error("Error generating image:", error);
+        throw error;
+      }
+    };
+
+    const generateCode = async (prompt, systemInstruction) => {
+      try {
+        const aiInstance = getAIInstance();
+        const contents = [{ role: "user", parts: [{ text: prompt }] }];
+
+        const response = await aiInstance.models.generateContent({
+          model: GEMINI_TEXT_MODEL,
+          contents: contents,
+          config: { 
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+          },
+        });
+
+        let jsonStr = response.text.trim();
+        const fenceRegex = /^```(\w*)?\s*\n?(.*?)\n?\s*```$/s;
+        const match = jsonStr.match(fenceRegex);
+        if (match && match[2]) {
+          jsonStr = match[2].trim();
+        }
+
+        try {
+          const parsedData = JSON.parse(jsonStr);
+          if (parsedData && typeof parsedData.language === 'string' && typeof parsedData.code === 'string') {
+            return parsedData;
+          } else {
+            console.warn("Generated code JSON format was not as expected. Falling back to text.");
+            return { language: "unknown", code: jsonStr };
+          }
+        } catch (e) {
+          console.error("Failed to parse JSON response for code generation:", e);
+          return { language: "unknown", code: response.text };
+        }
+      } catch (error) {
+        console.error("Error generating code:", error);
+        throw error;
+      }
+    };
+
+    // --- React and ReactDOM ---
+    import React, { useState, useCallback, useEffect } from 'react';
+    import ReactDOM from 'react-dom/client';
+
+    // --- Icon Components (converted to React.createElement) ---
+    const MicrophoneIcon = ({ className }) => (
+      React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "currentColor", className: className },
+        React.createElement('path', { d: "M12 15a3 3 0 003-3V5a3 3 0 00-6 0v7a3 3 0 003 3z" }),
+        React.createElement('path', { d: "M19 10a1 1 0 00-1 1v1a6 6 0 01-12 0v-1a1 1 0 10-2 0v1a8 8 0 007 7.93V21H9a1 1 0 100 2h6a1 1 0 100-2h-2v-2.07A8 8 0 0021 12v-1a1 1 0 00-1-1z" })
+      )
+    );
+
+    const StopIcon = ({ className }) => (
+      React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "currentColor", className: className },
+        React.createElement('path', { fillRule: "evenodd", d: "M4.5 7.5a3 3 0 013-3h9a3 3 0 013 3v9a3 3 0 01-3 3h-9a3 3 0 01-3-3v-9z", clipRule: "evenodd" })
+      )
+    );
+
+    const SparklesIcon = ({ className }) => (
+      React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", fill: "none", viewBox: "0 0 24 24", strokeWidth: 1.5, stroke: "currentColor", className: className },
+        React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", d: "M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L1.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.25 12L17 14.188l-1.25-2.188a2.25 2.25 0 00-1.688-1.688L12 9.25l2.188-1.25a2.25 2.25 0 001.688-1.688L17 4.125l1.25 2.188a2.25 2.25 0 001.688 1.688L22.75 9.25l-2.188 1.25a2.25 2.25 0 00-1.688 1.688z" })
+      )
+    );
+
+    // --- LoadingSpinner Component ---
+    const LoadingSpinner = () => (
+      React.createElement('div', { className: "flex justify-center items-center my-8" },
+        React.createElement('div', { className: "animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-purple-500" })
+      )
+    );
+
+    // --- VoiceInput Component ---
+    const SpeechRecognitionAPIConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognitionInstanceInternal = null; // Renamed to avoid conflict
+
+    if (SpeechRecognitionAPIConstructor) {
+      recognitionInstanceInternal = new SpeechRecognitionAPIConstructor();
+      recognitionInstanceInternal.continuous = false; 
+      recognitionInstanceInternal.interimResults = true;
+      recognitionInstanceInternal.lang = 'en-US';
+    }
+
+    const VoiceInput = ({ onTextChanged, currentText, disabled }) => {
+      const [isListening, setIsListening] = useState(false);
+      const [error, setError] = useState(null); // string | null
+
+      const handleListen = useCallback(() => {
+        if (!recognitionInstanceInternal) {
+          setError("Speech recognition is not supported by your browser.");
+          return;
+        }
+        if (isListening) {
+          recognitionInstanceInternal.stop();
+          // setIsListening(false); // onend will handle this
+        } else {
+          try {
+            recognitionInstanceInternal.start();
+            setIsListening(true);
+            setError(null);
+          } catch (err) {
+            console.error("Error starting recognition:", err);
+            // Check if the error is due to recognition already being active
+            if (err.name === 'InvalidStateError') {
+                 setError("Voice recognition is already active or processing. Please wait.");
+            } else {
+                setError("Could not start voice recognition. Please check microphone permissions.");
+            }
+            setIsListening(false);
+          }
+        }
+      }, [isListening]);
+
+      useEffect(() => {
+        if (!recognitionInstanceInternal) return;
+
+        const currentRecInstance = recognitionInstanceInternal;
+
+        const onResult = (event) => {
+          let interimTranscript = '';
+          let finalTranscript = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const resultItem = event.results[i]; 
+            if (resultItem.isFinal) {
+              finalTranscript += resultItem[0].transcript;
+            } else {
+              interimTranscript += resultItem[0].transcript;
+            }
+          }
+          
+          if (finalTranscript) {
+             onTextChanged(currentText ? currentText + ' ' + finalTranscript.trim() : finalTranscript.trim());
+          }
+        };
+
+        const onError = (event) => {
+          console.error('Speech recognition error', event.error, event.message);
+           if (event.error === 'no-speech') {
+            setError('No speech detected. Please try again.');
+          } else if (event.error === 'audio-capture') {
+            setError('Audio capture failed. Ensure microphone access is allowed and working.');
+          } else if (event.error === 'not-allowed') {
+            setError('Microphone access denied. Allow microphone access in browser settings.');
+          } else {
+            setError(`Error: ${event.error} - ${event.message || 'Unknown speech error'}`);
+          }
+          setIsListening(false);
+        };
+        
+        const onEnd = () => {
+            setIsListening(false);
+        };
+
+        currentRecInstance.addEventListener('result', onResult);
+        currentRecInstance.addEventListener('error', onError);
+        currentRecInstance.addEventListener('end', onEnd);
+
+        return () => {
+          currentRecInstance.removeEventListener('result', onResult);
+          currentRecInstance.removeEventListener('error', onError);
+          currentRecInstance.removeEventListener('end', onEnd);
+          // try {
+          //   // Stop only if it was listening or instance exists to avoid errors
+          //   if(isListening && currentRecInstance) currentRecInstance.stop();
+          // } catch(e) {
+          //     console.warn("Error stopping recognition on cleanup:", e);
+          // }
+        };
+      }, [onTextChanged, currentText]); // isListening removed as per original code's explicit dep management
+
+      if (!SpeechRecognitionAPIConstructor) {
+        return React.createElement('p', { className: "text-sm text-red-400" }, "Voice input not supported by your browser.");
+      }
+
+      return React.createElement('div', null,
+        React.createElement('button', {
+          type: "button",
+          onClick: handleListen,
+          disabled: disabled || (!SpeechRecognitionAPIConstructor),
+          className: `p-2 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 ${
+            isListening ? 'bg-red-500 hover:bg-red-600' : 'bg-purple-600 hover:bg-purple-700'
+          } ${disabled || !SpeechRecognitionAPIConstructor ? 'opacity-50 cursor-not-allowed' : ''}`,
+          'aria-label': isListening ? 'Stop listening' : 'Start listening'
+        }, isListening ? React.createElement(StopIcon, { className: "w-5 h-5 text-white" }) : React.createElement(MicrophoneIcon, { className: "w-5 h-5 text-white" })),
+        error && React.createElement('p', { className: "text-xs text-red-400 mt-1" }, error)
+      );
+    };
+    
+    // --- App Component ---
+    const App = () => {
+      const [currentMode, setCurrentMode] = useState(GenerationMode.Image);
+      const [userInput, setUserInput] = useState('');
+      const [generatedOutput, setGeneratedOutput] = useState(null);
+      const [isLoading, setIsLoading] = useState(false);
+      const [error, setError] = useState(null); // string | null
+      const [apiKeyStatus, setApiKeyStatus] = useState('checking'); // 'checking' | 'valid' | 'missing'
+      const [groundingChunks, setGroundingChunks] = useState(undefined);
+
+      useEffect(() => {
+        if (process.env.API_KEY && process.env.API_KEY !== "") {
+          setApiKeyStatus('valid');
+        } else {
+          setApiKeyStatus('missing');
+          setError("Gemini API Key not found. Please ensure the API_KEY environment variable is properly set.");
+        }
+      }, []);
+
+      const handleGenerate = useCallback(async () => {
+        if (!userInput.trim() || apiKeyStatus !== 'valid') {
+          if (apiKeyStatus !== 'valid') {
+            setError("Cannot generate: API Key is missing or invalid.");
+          } else {
+            setError("Please enter a prompt.");
+          }
+          return;
+        }
+
+        setIsLoading(true);
+        setError(null);
+        setGeneratedOutput(null);
+        setGroundingChunks(undefined);
+
+        try {
+          const modeDetail = MODE_DETAILS[currentMode];
+          if (currentMode === GenerationMode.Image) {
+            const imageUrl = await generateImage(userInput);
+            setGeneratedOutput({ type: 'image', url: imageUrl, prompt: userInput });
+          } else if (currentMode === GenerationMode.Code) {
+            const codeData = await generateCode(userInput, modeDetail.systemInstruction);
+            setGeneratedOutput({ type: 'code', codeData, mode: currentMode });
+          } else {
+            const { text, groundingChunks: chunks } = await generateText(userInput, modeDetail.systemInstruction);
+            setGeneratedOutput({ type: 'text', text, mode: currentMode });
+            if (chunks) {
+              setGroundingChunks(chunks);
+            }
+          }
+        } catch (err) {
+          console.error(err);
+          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+          setError(`Failed to generate content: ${errorMessage}`);
+        } finally {
+          setIsLoading(false);
+        }
+      }, [userInput, currentMode, apiKeyStatus]);
+
+      const renderOutput = () => {
+        if (isLoading) return React.createElement(LoadingSpinner);
+        if (error && !generatedOutput) return React.createElement('p', {className: "text-red-400 text-center"}, error);
+        if (!generatedOutput) return React.createElement('p', {className: "text-gray-400 text-center"}, "Your creation will appear here...");
+
+        switch (generatedOutput.type) {
+          case 'image':
+            return React.createElement('div', { className: "flex flex-col items-center" },
+              React.createElement('img', { src: generatedOutput.url, alt: generatedOutput.prompt || 'Generated image', className: "max-w-full md:max-w-lg rounded-lg shadow-xl" }),
+              React.createElement('p', { className: "text-sm text-gray-400 mt-2 italic" }, `Prompt: "${generatedOutput.prompt}"`)
+            );
+          case 'text':
+            return React.createElement('div', null,
+              React.createElement('h3', { className: "text-xl font-semibold text-purple-400 mb-2" }, generatedOutput.mode),
+              React.createElement('pre', { className: "whitespace-pre-wrap bg-gray-800 p-4 rounded-md text-gray-200 text-sm leading-relaxed" }, generatedOutput.text)
+            );
+          case 'code':
+            return React.createElement('div', null,
+              React.createElement('h3', { className: "text-xl font-semibold text-purple-400 mb-2" }, `Generated Code (${generatedOutput.codeData.language})`),
+              React.createElement('pre', { className: "whitespace-pre-wrap bg-black p-4 rounded-md text-sm overflow-x-auto" },
+                React.createElement('code', { className: `language-${generatedOutput.codeData.language} text-green-400` }, generatedOutput.codeData.code)
+              )
+            );
+          default:
+            return null;
+        }
+      };
+      
+      const renderGroundingSources = () => {
+        if (!groundingChunks || groundingChunks.length === 0) return null;
+        const webSources = groundingChunks.filter(chunk => chunk.web).map(chunk => chunk.web);
+        if (webSources.length === 0) return null;
+
+        return React.createElement('div', { className: "mt-4 p-4 bg-gray-800 rounded-lg" },
+          React.createElement('h4', { className: "text-md font-semibold text-purple-300 mb-2" }, "Information Sources:"),
+          React.createElement('ul', { className: "list-disc list-inside space-y-1" },
+            webSources.map((source, index) => (
+              React.createElement('li', { key: index, className: "text-sm text-gray-300" },
+                React.createElement('a', { href: source.uri, target: "_blank", rel: "noopener noreferrer", className: "hover:text-purple-400 underline" },
+                  source.title || source.uri
+                )
+              )
+            ))
+          )
+        );
+      };
+
+      return React.createElement('div', { className: "min-h-screen bg-gradient-to-br from-gray-900 to-purple-900 text-white flex flex-col items-center p-4 sm:p-8 font-sans selection:bg-purple-500 selection:text-white" },
+        React.createElement('header', { className: "w-full max-w-4xl mb-8 text-center" },
+          React.createElement('h1', { className: "text-5xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-500 to-red-500" }, "ConsciousCanvas"),
+          React.createElement('p', { className: "text-gray-300 mt-2 text-lg" }, "Paint with your thoughts. Generate reality."),
+          apiKeyStatus === 'missing' && React.createElement('div', { className: "mt-4 p-3 bg-red-800 border border-red-700 rounded-md text-red-200 text-sm" },
+            React.createElement('strong', null, "API Key Error: "), "The Gemini API Key is missing. Please ensure the API_KEY environment variable is correctly set up for the application to function."
+          )
+        ),
+        React.createElement('div', { className: "w-full max-w-2xl bg-gray-800 bg-opacity-80 backdrop-blur-md shadow-2xl rounded-xl p-6 space-y-6" },
+          React.createElement('div', null,
+            React.createElement('label', { className: "block text-sm font-medium text-purple-300 mb-2" }, "Choose Your Canvas:"),
+            React.createElement('div', { className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" },
+              Object.values(GenerationMode).map((mode) => (
+                React.createElement('button', {
+                  key: mode,
+                  onClick: () => setCurrentMode(mode),
+                  className: `py-2 px-3 text-xs sm:text-sm rounded-md font-medium transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-purple-500 ${currentMode === mode ? 'bg-purple-600 text-white shadow-lg' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}`
+                }, mode)
+              ))
+            )
+          ),
+          React.createElement('div', {className: "relative"},
+            React.createElement('label', { htmlFor: "userInput", className: "block text-sm font-medium text-purple-300 mb-2" }, MODE_DETAILS[currentMode]?.description || "Describe your vision..."),
+            React.createElement('textarea', {
+              id: "userInput",
+              value: userInput,
+              onChange: (e) => setUserInput(e.target.value),
+              placeholder: "e.g., 'A futuristic cityscape at dusk' or 'The feeling of pure joy'",
+              rows: 5,
+              className: "w-full p-3 pr-16 bg-gray-700 border border-gray-600 rounded-lg text-gray-200 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none",
+              disabled: isLoading || apiKeyStatus !== 'valid'
+            }),
+            React.createElement('div', {className: "absolute top-10 right-3 mt-1"}, 
+              React.createElement(VoiceInput, { 
+                  onTextChanged: setUserInput, 
+                  currentText: userInput, 
+                  disabled: isLoading || apiKeyStatus !== 'valid'
+              })
+            )
+          ),
+          React.createElement('button', {
+            onClick: handleGenerate,
+            disabled: isLoading || !userInput.trim() || apiKeyStatus !== 'valid',
+            className: "w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:shadow-lg transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          }, 
+            React.createElement(SparklesIcon, {className: "w-5 h-5"}),
+            isLoading ? 'Generating...' : 'Create'
+          ),
+          error && generatedOutput && React.createElement('p', {className: "text-red-400 text-sm text-center mt-2"}, error)
+        ),
+        (generatedOutput || isLoading || (error && !generatedOutput)) && React.createElement('div', { className: "w-full max-w-2xl mt-8 p-6 bg-gray-800 bg-opacity-80 backdrop-blur-md shadow-2xl rounded-xl" },
+          renderOutput(),
+          renderGroundingSources()
+        ),
+        React.createElement('footer', {className: "mt-12 text-center text-gray-500 text-sm"},
+            React.createElement('p', null, `© ${new Date().getFullYear()} ConsciousCanvas. Powered by Google Gemini.`),
+            React.createElement('p', null, `Model: ${currentMode === GenerationMode.Image ? GEMINI_IMAGE_MODEL : GEMINI_TEXT_MODEL}`)
+        )
+      );
+    };
+
+    // --- Mount Application (from index.tsx) ---
+    const rootElement = document.getElementById('root');
+    if (!rootElement) {
+      throw new Error("Could not find root element to mount to");
+    }
+
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(
+      React.createElement(React.StrictMode, null, 
+        React.createElement(App)
+      )
+    );
+
+  </script>
+</body>
+</html>

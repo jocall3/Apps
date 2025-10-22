@@ -1,0 +1,183 @@
+import { toInteger } from "lodash";
+import React, { useState } from "react";
+import {
+  useAdminUpdateOrganizationInternalSettingsMutation,
+  useAdminOrganizationInternalSettingsQuery,
+  useAdminCreateDirectoryOrganizationMutation,
+} from "../../generated/dashboard/graphqlSchema";
+import { MTContainer } from "../../common/ui-components";
+import { useDispatchContext } from "../MessageProvider";
+import UpdateOrganizationForm, {
+  FormValues,
+} from "../components/UpdateOrganizationForm";
+import GraphqlQueryResult from "../../common/ui-components/GraphqlQueryResult/GraphqlQueryResult";
+import { isChecked } from "../utilities/CheckboxUtils";
+import EnableScimOrganizationButton from "../components/EnableScimOrganizationButton";
+import GhostAsOrganizationButton, {
+  GhostRedirectUrl,
+} from "../components/GhostAsOrganizationButton";
+import { stringify } from "../utilities/ErrorUtils";
+import ScimConfirmationModal from "../components/ScimConfirmationModal";
+
+interface UpdateOrganizationViewProps {
+  organizationId: string;
+}
+
+function UpdateOrganizationView({
+  organizationId,
+}: UpdateOrganizationViewProps) {
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const { dispatchSuccess, dispatchError } = useDispatchContext();
+
+  const organizationResult = useAdminOrganizationInternalSettingsQuery({
+    variables: {
+      organizationId,
+    },
+  });
+
+  const [adminUpdateOrganizationInternalSettings] =
+    useAdminUpdateOrganizationInternalSettingsMutation({
+      refetchQueries: ["AdminOrganizationInternalSettings"],
+    });
+  const handleUpdateOrganization = async (values: FormValues) => {
+    const updateOrganizationSettingsInput = {
+      organizationId,
+      live: values.live,
+      domainName: values.domainName,
+      name: values.name,
+      billingCustomerId: values.billingCustomerId,
+      billingSubscriptionId: values.billingSubscriptionId,
+      mtInternalAdminTags: values.mtInternalAdminTags,
+      webhookEndpointsLimit: toInteger(values.webhookEndpointsLimit),
+      webhookEndpointsThrottlingEnabled: isChecked(
+        values.webhookEndpointsThrottlingEnabled,
+      ),
+      sendEmailsEnabled: isChecked(values.sendEmailsEnabled),
+      authorizeAdminPaymentOrderApproval: isChecked(
+        values.authorizeAdminPaymentOrderApproval,
+      ),
+      authorizePrebuiltUisWhitelabeling: isChecked(
+        values.authorizePrebuiltUisWhitelabeling,
+      ),
+      adminApprovalRuleEnabled: isChecked(values.adminApprovalRuleEnabled),
+    };
+
+    const response = await adminUpdateOrganizationInternalSettings({
+      variables: {
+        input: { input: updateOrganizationSettingsInput },
+      },
+    });
+
+    const errors =
+      response?.data?.adminUpdateOrganizationInternalSettings?.errors;
+
+    if (errors?.length) {
+      dispatchError(stringify(errors));
+    } else {
+      dispatchSuccess("Organization Updated");
+    }
+  };
+
+  const [adminCreateDirectoryOrganization] =
+    useAdminCreateDirectoryOrganizationMutation({
+      refetchQueries: ["AdminOrganizationInternalSettings"],
+    });
+
+  const enableScim = () => {
+    adminCreateDirectoryOrganization({
+      variables: {
+        input: { organizationId },
+      },
+    })
+      .then(() => {
+        dispatchSuccess("SCIM successfully enabled");
+      })
+      .catch((e: Error) => {
+        try {
+          const { message } = JSON.parse(e.message) as { message: string };
+          dispatchError(message);
+        } catch (_) {
+          dispatchError("An error occurred - could not enable SCIM");
+        }
+      });
+  };
+
+  return (
+    <MTContainer>
+      <GraphqlQueryResult result={organizationResult}>
+        {({ data }) => {
+          const organizationInternalSettings =
+            data.adminOrganizationInternalSettings;
+
+          const initialValues = {
+            name: organizationInternalSettings.name,
+            live: organizationInternalSettings.live,
+            domainName: organizationInternalSettings.domainName || "",
+            billingCustomerId:
+              organizationInternalSettings.billingCustomerId || "",
+            billingSubscriptionId:
+              organizationInternalSettings.billingSubscriptionId || "",
+            mtInternalAdminTags:
+              organizationInternalSettings.mtInternalAdminTags || "",
+            webhookEndpointsLimit:
+              organizationInternalSettings.webhookEndpointsLimit || 0,
+            sendEmailsEnabled: [organizationInternalSettings.sendEmailsEnabled],
+            authorizeAdminPaymentOrderApproval: [
+              organizationInternalSettings.authorizeAdminPaymentOrderApproval,
+            ],
+            webhookEndpointsThrottlingEnabled: [
+              organizationInternalSettings.webhookEndpointsThrottlingEnabled,
+            ],
+            authorizePrebuiltUisWhitelabeling: [
+              organizationInternalSettings.authorizePrebuiltUisWhitelabeling,
+            ],
+            adminApprovalRuleEnabled: [
+              organizationInternalSettings.adminApprovalRuleEnabled,
+            ],
+            scimEnabled: organizationInternalSettings.scimEnabled,
+          };
+          return (
+            <>
+              <UpdateOrganizationForm
+                initialValues={initialValues}
+                cell={data.adminOrganizationInternalSettings.cell}
+                onSubmit={handleUpdateOrganization}
+              />
+              <div className="divide-y divide-gray-100">
+                <div className="mt-4 flex gap-2">
+                  <GhostAsOrganizationButton
+                    organizationId={organizationInternalSettings.id}
+                    buttonText="Start Customer View"
+                  />
+
+                  <EnableScimOrganizationButton
+                    domainName={organizationInternalSettings.domainName || ""}
+                    scimEnabled={organizationInternalSettings.scimEnabled}
+                    onClick={() => setIsConfirmationModalOpen(true)}
+                  />
+
+                  <GhostAsOrganizationButton
+                    organizationId={organizationInternalSettings.id}
+                    buttonText="Operations Hub"
+                    tooltipText="Starts a customer view and redirects to the Operations Hub, an MT-only section of the dashboard in this organization's context."
+                    redirectUrl={GhostRedirectUrl.OperationsHub}
+                  />
+                </div>
+                <ScimConfirmationModal
+                  onConfirm={() => {
+                    enableScim();
+                    setIsConfirmationModalOpen(false);
+                  }}
+                  isOpen={isConfirmationModalOpen}
+                  handleModalClose={() => setIsConfirmationModalOpen(false)}
+                />
+              </div>
+            </>
+          );
+        }}
+      </GraphqlQueryResult>
+    </MTContainer>
+  );
+}
+
+export default UpdateOrganizationView;

@@ -1,0 +1,426 @@
+.table {
+  margin-bottom: 0;
+}
+
+.table-entry-wide {
+  max-width: 375px !important;
+  flex-grow: 1.5 !important;
+
+  @apply mr-5;
+}
+
+.table-entry-show-small {
+  @apply mint-sm:hidden;
+}
+
+.table-entry-accounting-wide {
+  max-width: 100% !important;
+  white-space: normal !important;
+}
+
+.table-entry-hide-small {
+  @apply hidden mint-sm:block;
+}
+.index-table {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+
+  .table-head {
+    font-weight: 500;
+  }
+
+  .index-table-row {
+    font-size: 12px;
+    line-height: 16px;
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+
+    .table-entry {
+      flex-grow: 1;
+      flex-basis: 0;
+      max-width: 250px;
+      /* stylelint-disable-next-line CssSyntaxError */
+      padding: 16.5px 0 16.5px 0; // FIXME - NEED TO REDUCE PADDING ON CURRY TOTAL ROWS.
+      margin-right: 20px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-wrap: break-word;
+      min-width: 1%;
+    }
+
+    a.table-entry {
+      text-decoration: inherit;
+      color: inherit;
+
+      &:active {
+        user-select: none !important;
+      }
+    }
+
+    &.highlighted-row {
+      font-style: italic;
+    }
+
+    &.bold-row {
+      font-weight: 500;
+    }
+
+    &.index-table-row-multiple-elements {
+      .table-entry {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+
+        > :not(:first-child) {
+          margin-top: 8px;
+        }
+      }
+    }
+
+    .table-entry-allow-overflow {
+      overflow: visible;
+    }
+
+    .table-entry-ledger-wide {
+      max-width: 100%;
+      margin-right: 30px;
+    }
+
+    .table-entry-tall {
+      min-height: 59px;
+    }
+
+    .table-entry-small {
+      flex-grow: 0.6;
+    }
+
+    .table-entry-min {
+      max-width: min-content;
+      margin: 0 10px 0 0;
+    }
+
+    .table-entry-icon {
+      flex-grow: 0;
+      flex-shrink: 0;
+      flex-basis: 16px;
+      margin-left: 10px;
+      margin-right: 16px;
+    }
+
+    .table-entry-right-align {
+      // The content could get cutoff depending on its styling, so this protects the content
+      padding-right: 1px;
+    }
+
+    .table-entry-right-align:not(:first-child) {
+      text-align: right;
+    }
+
+    .table-entry-center-align {
+      text-align-last: center;
+    }
+
+    .table-entry-center-vertical {
+      display: flex;
+      align-items: center;
+    }
+
+    .table-entry.table-checkbox {
+      flex-grow: 0 !important;
+      margin-right: 8px;
+      min-width: 14px;
+
+      @apply hidden mint-sm:block;
+    }
+  }
+
+  .expanded-section {
+    padding: 14px 16px;
+    font-size: 12px;
+    line-height: 22px;
+    margin-bottom: 16px;
+
+    @apply bg-gray-25;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .expanded-row {
+      display: flex;
+      flex-direction: row;
+
+      &:not(:first-child) {
+        padding-top: 14px;
+      }
+    }
+
+    .expanded-key {
+      font-weight: 500;
+      min-width: 120px;
+    }
+
+    .expanded-value {
+      font-weight: 400;
+    }
+  }
+
+  .danger-row {
+    @apply text-red-400;
+  }
+
+  .table-body .linked-row {
+    &:hover {
+      cursor: pointer;
+
+      @apply bg-gray-25;
+    }
+  }
+
+  .table-body .index-table-row:not(:first-child) {
+    @apply border-t border-gray-50;
+  }
+
+  .table-entry.actions {
+    width: 150px;
+    min-width: 150px;
+
+    button,
+    span {
+      &:not(:first-child) {
+        margin-left: 6px;
+      }
+
+      width: 67px;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 16px;
+      padding: 4px 0;
+      border-radius: 4px;
+      transition: background-color 1s;
+
+      @apply bg-cyan-400 text-gray-25;
+
+      &.btn-disabled {
+        @apply bg-gray-50;
+      }
+
+      &.btn-view-details {
+        border: none;
+        padding: 0;
+        text-align: left;
+
+        @apply bg-inherit text-blue-500;
+
+        &:hover,
+        &:focus {
+          outline: none;
+          text-decoration: none;
+          box-shadow: none;
+        }
+      }
+    }
+
+    .action-tooltips {
+      display: inline;
+    }
+  }
+
+  .header-row {
+    font-size: 13px;
+    line-height: 18px;
+
+    @apply border-b border-gray-50;
+
+    .table-entry {
+      padding: 0 0 19px 0;
+    }
+  }
+
+  .btn-accordian {
+    margin-top: 16px;
+  }
+
+  &.hosted-invoice-line-items {
+    .table-body .index-table-row:not(:first-child) {
+      border: none;
+    }
+
+    .index-table-row {
+      &.highlighted-row {
+        font-style: normal;
+
+        @apply bg-gray-50;
+      }
+      .table-entry {
+        padding: 12px;
+        text-align: right;
+
+        &:first-child {
+          text-align: left;
+        }
+
+        &:last-child {
+          padding-right: 20px;
+        }
+      }
+    }
+  }
+}
+
+.key-value-table {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 22px;
+
+  @apply text-gray-800;
+
+  .key-value-table-row {
+    grid-template-columns: 150px 1fr;
+
+    @apply grid w-full grid-flow-col gap-6 border-b border-gray-100 py-4;
+
+    &:first-child {
+      @apply pt-0;
+    }
+
+    &:last-child {
+      @apply border-b-0 pb-0;
+    }
+
+    .row-label {
+      @apply break-words font-medium;
+    }
+
+    .row-value {
+      font-weight: 400;
+      word-break: break-all;
+    }
+  }
+
+  &.key-value-table-subtable {
+    padding: 16px;
+    border-radius: 4px;
+
+    @apply bg-cyan-25;
+
+    &:not(:first-child) {
+      margin-top: 24px;
+    }
+  }
+}
+
+.key-value-table + .btn-link {
+  padding-top: 16px;
+}
+
+.detail-panel {
+  @apply flex flex-col items-start gap-4 rounded-md border border-alpha-black-100 bg-white p-6;
+}
+
+.detail-panel-row {
+  grid-template-columns: 150px minmax(150px, 1fr);
+
+  @apply grid w-full grid-flow-col gap-4;
+
+  &.row-label-invoice {
+    .row-label {
+      width: 100px;
+      min-width: 100px;
+    }
+  }
+
+  &.row-label-tight {
+    .row-label {
+      width: 150px;
+      min-width: 150px;
+      font-size: 14px;
+
+      @apply text-gray-500;
+    }
+    .row-value {
+      font-weight: 400;
+      font-size: 14px;
+      word-break: break-all;
+
+      @apply text-gray-800;
+    }
+  }
+
+  .row-label {
+    @apply text-xs font-normal text-gray-600;
+  }
+
+  &.row-label-normal-word-break {
+    .row-label {
+      word-break: normal;
+    }
+  }
+
+  .row-value {
+    font-weight: 400;
+    font-size: 12px;
+    word-break: break-all;
+
+    @apply text-gray-800;
+  }
+}
+
+.tabbed-key-value-table {
+  @apply flex flex-col rounded-md border border-alpha-black-100 bg-white;
+}
+
+.tabbed-key-value-row {
+  @apply flex w-full flex-row items-center border-b border-alpha-black-50 px-6 py-3;
+
+  .row-label {
+    font-size: 12px;
+    width: 250px;
+    min-width: 200px;
+    padding-right: 24px;
+    word-break: break-all;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+
+    @apply text-gray-600;
+  }
+
+  .row-value {
+    font-weight: 400;
+    font-size: 12px;
+    word-break: break-all;
+
+    @apply text-gray-800;
+  }
+}
+
+.table-permissions {
+  .text-with-dropdown-line-height {
+    padding: 16px 0;
+    line-height: 38px;
+  }
+
+  .no-border {
+    border-bottom: 0 !important;
+    border-top: 0 !important;
+  }
+
+  .table-body .table-entry {
+    padding: 8px 0;
+  }
+
+  .index-table-row .table-entry {
+    &:first-child {
+      max-width: none;
+    }
+
+    &:last-child {
+      min-width: max-content;
+    }
+  }
+}

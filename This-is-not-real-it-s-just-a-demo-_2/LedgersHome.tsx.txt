@@ -1,0 +1,185 @@
+import React, { SyntheticEvent, useState } from "react";
+import EntityTableView, {
+  INITIAL_PAGINATION,
+} from "../components/EntityTableView";
+import LedgersEmptyState from "./LedgersEmptyState";
+import { CursorPaginationInput } from "../types/CursorPaginationInput";
+import {
+  useLedgersHomeQuery,
+  useDeleteLedgerMutation,
+} from "../../generated/dashboard/graphqlSchema";
+import Icon from "../../common/ui-components/Icon/Icon";
+import {
+  PopoverPanel,
+  PopoverTrigger,
+  Popover,
+} from "../../common/ui-components/Popover/Popover";
+import {
+  CreateEntityButton,
+  ConfirmModal,
+  ActionItem,
+  ButtonClickEventTypes,
+} from "../../common/ui-components";
+import { useDispatchContext } from "../MessageProvider";
+import { PageHeader } from "../../common/ui-components/PageHeader/PageHeader";
+import { handleLinkClick } from "../../common/utilities/handleLinkClick";
+
+const MAPPING = {
+  name: "Name",
+  description: "Description",
+  actions: "",
+};
+
+const STYLE_MAPPING = {
+  description: "table-entry-ledger-wide",
+};
+
+function LedgersHome() {
+  const { loading, data, error, refetch } = useLedgersHomeQuery({
+    notifyOnNetworkStatusChange: true,
+    variables: {
+      first: INITIAL_PAGINATION.perPage,
+    },
+  });
+
+  const { dispatchError } = useDispatchContext();
+  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState("");
+  const [deleteLedger] = useDeleteLedgerMutation();
+  const cancelLedgerDelete = () => {
+    window.location.href = "/ledgers";
+  };
+
+  const onDeleteLedger = (ledgerId: string): void => {
+    deleteLedger({
+      variables: {
+        input: { id: ledgerId },
+      },
+    })
+      .then((response) => {
+        const errors = response?.data?.deleteLedger?.errors ?? [];
+        if (errors.length) {
+          dispatchError(errors.toString());
+        } else {
+          window.location.href = "/ledgers";
+        }
+      })
+      .catch(() => {
+        dispatchError("An error occurs");
+      });
+  };
+
+  const ledgers =
+    loading || !data || error
+      ? []
+      : data.ledgers.edges.map(({ node }) => ({
+          ...node,
+          actions: (
+            <div className="absolute right-12 z-auto -mt-3">
+              <Popover>
+                <PopoverTrigger
+                  className="border-none"
+                  buttonType="text"
+                  buttonHeight="small"
+                  hideFocusOutline
+                >
+                  <div className="z-10 pb-0 pt-0" id={`${node.name}`}>
+                    <Icon
+                      iconName="more_horizontal"
+                      color="currentColor"
+                      className="text-gray-600"
+                      size="s"
+                    />
+                  </div>
+                </PopoverTrigger>
+                <PopoverPanel
+                  className="badge-action-dropdown reports-button-panel"
+                  anchorOrigin={{ horizontal: "right" }}
+                >
+                  <ActionItem
+                    onClick={(e: SyntheticEvent) => {
+                      e.stopPropagation();
+                      setIsConfirmDeleteOpen(true);
+                      setDeleteId(node.id);
+                    }}
+                  >
+                    <div className="text-red-500" id={`${node.name}`}>
+                      Delete
+                    </div>
+                  </ActionItem>
+                </PopoverPanel>
+              </Popover>
+            </div>
+          ),
+        }));
+
+  const handleRefetch = async (options: {
+    cursorPaginationParams: CursorPaginationInput;
+  }) => {
+    const { cursorPaginationParams } = options;
+    await refetch({
+      ...cursorPaginationParams,
+    });
+  };
+
+  const [hideOnboarding, setHideOnboarding] = useState(false);
+
+  if (!loading && ledgers.length === 0 && !hideOnboarding) {
+    return (
+      <PageHeader title="Ledgers">
+        <div className="flex justify-center px-6 py-16">
+          <LedgersEmptyState setHideOnboarding={setHideOnboarding} />
+        </div>
+      </PageHeader>
+    );
+  }
+  let newLedgerButton: React.ReactNode;
+
+  const canUpdateLedgers: boolean =
+    loading || !data || error ? false : data.abilities.Ledger.canUpdate;
+  if (canUpdateLedgers) {
+    newLedgerButton = (
+      <CreateEntityButton
+        entityToCreate="Ledger"
+        onClick={(event: ButtonClickEventTypes) => {
+          handleLinkClick("/ledgers/new", event);
+        }}
+      />
+    );
+  }
+
+  return (
+    <PageHeader title="Ledgers" action={newLedgerButton}>
+      {isConfirmDeleteOpen && deleteId && (
+        <ConfirmModal
+          title="Delete Ledger"
+          isOpen={isConfirmDeleteOpen}
+          onRequestClose={() => setIsConfirmDeleteOpen(false)}
+          setIsOpen={() => {
+            setIsConfirmDeleteOpen(false);
+            cancelLedgerDelete();
+          }}
+          confirmText="Delete Ledger"
+          confirmType="delete"
+          onConfirm={() => {
+            setIsConfirmDeleteOpen(false);
+            onDeleteLedger(deleteId);
+          }}
+        >
+          Are you sure you want to delete this ledger? You cannot recover this
+          ledger once you delete it.
+        </ConfirmModal>
+      )}
+      <EntityTableView
+        data={ledgers}
+        dataMapping={MAPPING}
+        loading={loading}
+        onQueryArgChange={handleRefetch}
+        cursorPagination={data?.ledgers?.pageInfo}
+        styleMapping={STYLE_MAPPING}
+      />
+    </PageHeader>
+  );
+}
+
+export default LedgersHome;

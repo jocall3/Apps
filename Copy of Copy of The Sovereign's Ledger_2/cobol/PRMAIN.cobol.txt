@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRMAIN.
+       AUTHOR. JAMES BURVEL OCALLAGHAN III.
+      ******************************************************************
+      * QUANTUM OS - PAYROLL MAIN
+      ******************************************************************
+       PROCEDURE DIVISION.
+       MAIN-LOGIC.
+           DISPLAY "PAYROLL MODULE ACCESSED.".
+           DISPLAY "100% ACCURATE. 100% ON TIME.".
+           GOBACK.

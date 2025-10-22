@@ -1,0 +1,7 @@
+{
+  "name": "Face Fusion AI",
+  "description": "An application that uses AI to merge your face with a photo you upload. Capture a selfie, upload a target face, and let the AI create a unique fusion of the two.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
