@@ -15,7 +15,7 @@
     "idb": "8.0.3",
     "jszip": "3.10.1",
     "marked": "16.2.1",
-    "mermaid": "11.10.1",
+    "mermaid": "10.9.8",
     "octokit": "5.0.3",
     "react": "18.3.1",
     "react-colorful": "5.6.1",
@@ -27,7 +27,7 @@
     "@types/react": "18.3.24",
     "@types/react-dom": "18.3.7",
     "autoprefixer": "10.4.21",
-    "postcss": "^8.5.6",
+    "postcss": "^8.5.26",
     "tailwindcss": "3.4.17",
     "typescript": "5.9.2",
     "vite": "7.1.3"
